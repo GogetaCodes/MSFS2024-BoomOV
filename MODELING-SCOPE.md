@@ -1,0 +1,106 @@
+# High-detail aircraft modeling scope
+
+## Quality target
+
+The aircraft will be built to a high-detail community standard, using the
+FlyByWire A380 as a benchmark for model completeness, systems integration,
+interaction depth, performance, and presentation. The benchmark is a quality
+goal, not permission to reuse FBW assets or implementation code.
+
+All meshes, textures, sounds, source code, and cockpit instruments in this
+project must be original or independently licensed. Public Boom imagery is
+reference material and is not copied into the distributed package unless its
+license explicitly permits that use.
+
+## Public geometry baseline
+
+Create the master exterior around Boom's published 2022 Overture dimensions:
+
+| Element | Target |
+| --- | --- |
+| Length | 201 ft / 61.26 m |
+| Wingspan | 106 ft / 32.31 m |
+| Height | 36 ft / 10.97 m |
+| Engines | Four wing-mounted turbofans |
+| Passenger cabin | 65-80 seats |
+
+The public dimensions define the aircraft envelope. Fuselage cross sections,
+planform curves, landing gear geometry, door locations, cockpit dimensions,
+and internal systems remain engineering interpretations until authoritative
+data is available.
+
+## Exterior deliverables
+
+- Clean, quad-oriented master mesh with believable panel flow
+- Accurately proportioned nose, canopy, wing, gull area, and tail
+- Four independently detailed nacelles, fans, exhausts, and reverser areas
+- Fuselage panel lines, service panels, inspection panels, antennas, and probes
+- Separate doors, cargo doors, gear doors, spoilers, slats/flaps if visible,
+  ailerons, elevators, and rudder
+- Tricycle landing gear with compression, steering, bogie articulation, and
+  wheel detail
+- Exterior and interior-visible passenger windows
+- Navigation, beacon, strobe, landing, taxi, runway-turnoff, and logo lights
+- Contrails, heat/shimmer, engine, rain, icing, and tire effects where supported
+- Consistent MSFS node names for animations, cameras, lights, and effects
+- LOD0 through at least LOD3, plus an external display variant if performance
+  requires it
+
+## Cockpit and cabin deliverables
+
+- Independently designed original cockpit inspired by published Overture
+  flight-deck renders
+- Fully modeled captain, first officer, pedestal, overhead, glareshield,
+  sidewalls, seats, windows, and structural details
+- Interactive displays and controls with mouse and controller support
+- Native MSFS instrument framework with WASM-backed custom systems where needed
+- Functional exterior-view and cabin cameras
+- At least one complete 65-80 passenger cabin configuration
+- Cabin lighting, seatbelt/no-smoking indications, doors, and emergency exits
+- Accessibility-conscious readable text, contrast, and non-color-only states
+
+## Materials and textures
+
+- MSFS 2024 PBR material workflow
+- UVs suitable for livery painting without baking text into primary textures
+- Shared texture atlases where they reduce draw calls without harming livery
+  usability
+- Separate normal, roughness, metalness, decals, cabin, cockpit, and lighting
+  texture sets
+- Original livery template and at least one neutral Boom-inspired concept
+  livery
+- No official logos or imagery unless distribution permission is verified
+
+## Animation and systems acceptance
+
+The first complete release should target:
+
+- Accurate public cruise-speed, range, ceiling, dimension, and engine-count
+  presentation
+- Supersonic and subsonic flight-mode behavior with clearly documented estimates
+- Flight-control and autopilot operation across the complete flight envelope
+- Electrical, fuel, hydraulic, pneumatic, bleed, pressurization, anti-ice, and
+  environmental systems with failures or degradation where useful
+- EFB, checklists, takeoff/landing performance, and weight/balance workflows
+- Pushback, refueling, loading, ground services, and boarding integration
+- Functional audio, warning logic, annunciations, and interactive cockpit
+- Deterministic checks for key system transitions and parameter provenance
+
+## Production gates
+
+1. **Reference gate:** public geometry and approved visual references catalogued.
+2. **Blockout gate:** 201 x 106 x 36 ft silhouette tested in Blender and MSFS.
+3. **Exterior gate:** high-detail mesh, UVs, PBR materials, LODs, and animations.
+4. **Cockpit gate:** modeled flight deck with complete interactive geometry.
+5. **Systems gate:** end-to-end flights with normal, degraded, and failure cases.
+6. **Performance gate:** MSFS frame-time and draw-call limits measured on the
+   agreed test hardware.
+7. **Release gate:** package validation, licensing review, liveries, manual,
+   known limitations, and community testing completed.
+
+## Scope caveat
+
+A380/FlyByWire parity is a long-term quality benchmark rather than a promise
+that one contributor can reproduce it quickly. Exterior model quality can be
+built first, but full cockpit, systems, audio, testing, and release work require
+substantial specialized effort.

@@ -1,0 +1,135 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$errors = [System.Collections.Generic.List[string]]::new()
+$warnings = [System.Collections.Generic.List[string]]::new()
+
+function Test-RequiredFile {
+    param([string]$RelativePath)
+    $path = Join-Path $root $RelativePath
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        $errors.Add("Missing required file: $RelativePath")
+    }
+}
+
+function Get-IniValue {
+    param(
+        [string]$Path,
+        [string]$Key
+    )
+
+    $match = Select-String -LiteralPath $Path -Pattern "^\s*$([regex]::Escape($Key))\s*=\s*(.*)$"
+    if (-not $match) {
+        $relativePath = $Path.Substring($root.Length).TrimStart('\')
+        $errors.Add("Missing CFG key '$Key' in $relativePath.")
+        return $null
+    }
+
+    $value = ($match.Matches[0].Groups[1].Value).Split(';', 2)[0].Trim()
+    return $value.Trim('"')
+}
+
+$requiredFiles = @(
+    'BoomOvertureProject.xml',
+    'PackageDefinitions\boom-overture.xml',
+    'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\aircraft.cfg',
+    'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\flight_model.cfg',
+    'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\engines.cfg',
+    'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\systems.cfg',
+    'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\cameras.cfg',
+    'Data\aircraft-profile.json',
+    'Data\sources.md'
+)
+
+foreach ($file in $requiredFiles) {
+    Test-RequiredFile -RelativePath $file
+}
+
+try {
+    [xml](Get-Content -LiteralPath (Join-Path $root 'BoomOvertureProject.xml') -Raw) | Out-Null
+    [xml](Get-Content -LiteralPath (Join-Path $root 'PackageDefinitions\boom-overture.xml') -Raw) | Out-Null
+}
+catch {
+    $errors.Add("Project XML is not well-formed: $($_.Exception.Message)")
+}
+
+$profilePath = Join-Path $root 'Data\aircraft-profile.json'
+if (Test-Path -LiteralPath $profilePath) {
+    try {
+        $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+        $requiredTargets = @(
+            'passenger_capacity',
+            'cruise_speed_mach',
+            'design_range_nmi',
+            'service_ceiling_ft',
+            'engine_count',
+            'length_ft',
+            'wingspan_ft',
+            'height_ft',
+            'maximum_takeoff_weight_lb',
+            'fuel_capacity_gal',
+            'static_thrust_per_engine_lbf'
+        )
+
+        foreach ($target in $requiredTargets) {
+            if (-not $profile.targets.PSObject.Properties.Name.Contains($target)) {
+                $errors.Add("Aircraft profile is missing target: $target")
+                continue
+            }
+
+            $record = $profile.targets.$target
+            if ($record.status -notin @('public', 'estimated', 'creative', 'simulator_tested')) {
+                $errors.Add("Target '$target' has invalid status '$($record.status)'.")
+            }
+            if (-not $record.source_id) {
+                $errors.Add("Target '$target' has no source_id.")
+            }
+        }
+
+        $flightModelPath = Join-Path $root 'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\flight_model.cfg'
+        $enginePath = Join-Path $root 'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\engines.cfg'
+        $cfgChecks = @(
+            @{ Path = $flightModelPath; Key = 'max_gross_weight'; Expected = $profile.targets.maximum_takeoff_weight_lb.value },
+            @{ Path = $flightModelPath; Key = 'empty_weight'; Expected = $profile.targets.empty_weight_lb.value },
+            @{ Path = $flightModelPath; Key = 'fuel_capacity'; Expected = $profile.targets.fuel_capacity_gal.value },
+            @{ Path = $flightModelPath; Key = 'wing_span'; Expected = $profile.targets.wingspan_ft.value },
+            @{ Path = $flightModelPath; Key = 'fuselage_length'; Expected = $profile.targets.length_ft.value },
+            @{ Path = $enginePath; Key = 'static_thrust'; Expected = $profile.targets.static_thrust_per_engine_lbf.value }
+        )
+
+        foreach ($check in $cfgChecks) {
+            if (-not (Test-Path -LiteralPath $check.Path)) {
+                continue
+            }
+
+            $actual = Get-IniValue -Path $check.Path -Key $check.Key
+            if ($null -ne $actual -and [double]$actual -ne [double]$check.Expected) {
+                $errors.Add("CFG value '$($check.Key)' is $actual but aircraft-profile.json defines $($check.Expected).")
+            }
+        }
+    }
+    catch {
+        $errors.Add("Aircraft profile JSON is invalid: $($_.Exception.Message)")
+    }
+}
+
+$modelRoot = Join-Path $root 'PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\model'
+$gltfFiles = @(Get-ChildItem -LiteralPath $modelRoot -Filter '*.gltf' -Recurse -File -ErrorAction SilentlyContinue)
+if ($gltfFiles.Count -eq 0) {
+    $warnings.Add('No glTF model is present. The package is a source skeleton and cannot yet be flight-tested.')
+}
+
+if ($warnings.Count -gt 0) {
+    Write-Host 'Warnings:' -ForegroundColor Yellow
+    $warnings | ForEach-Object { Write-Host "  - $_" -ForegroundColor Yellow }
+}
+
+if ($errors.Count -gt 0) {
+    Write-Host 'Validation failed:' -ForegroundColor Red
+    $errors | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
+    exit 1
+}
+
+Write-Host "Validation passed with $($warnings.Count) warning(s)." -ForegroundColor Green

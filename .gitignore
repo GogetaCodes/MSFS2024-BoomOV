@@ -1,0 +1,6 @@
+_PackageInt/
+Packages/
+*.log
+*.sqp
+Thumbs.db
+Desktop.ini

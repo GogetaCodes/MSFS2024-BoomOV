@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "aircraft": {
+    "name": "Boom Overture",
+    "project_status": "research-and-placeholder",
+    "purpose": "MSFS 2024 flight-simulation prototype"
+  },
+  "units": {
+    "mass": "lb",
+    "length": "ft",
+    "speed": "mach",
+    "distance": "nmi",
+    "altitude": "ft",
+    "fuel": "gal",
+    "thrust": "lbf"
+  },
+  "targets": {
+    "passenger_capacity": {
+      "value": 80,
+      "status": "public",
+      "range": [65, 80],
+      "source_id": "boom-overture-overview",
+      "notes": "Boom has publicly described a 65-80 passenger cabin."
+    },
+    "cruise_speed_mach": {
+      "value": 1.7,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "subsonic_cruise_speed_mach": {
+      "value": 0.94,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "design_range_nmi": {
+      "value": 4250,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "service_ceiling_ft": {
+      "value": 60000,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "engine_count": {
+      "value": 4,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "engine_type": {
+      "value": "medium-bypass turbofan",
+      "status": "public",
+      "source_id": "boom-symphony-reveal",
+      "notes": "Boom markets Symphony as a medium-bypass turbofan optimized for supersonic cruise."
+    },
+    "length_ft": {
+      "value": 201,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "wingspan_ft": {
+      "value": 106,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "height_ft": {
+      "value": 36,
+      "status": "public",
+      "source_id": "boom-overture-overview"
+    },
+    "maximum_takeoff_weight_lb": {
+      "value": 240000,
+      "status": "estimated",
+      "source_id": "internal-estimate-003",
+      "notes": "Initial package placeholder; tune with range, fuel, and runway constraints."
+    },
+    "empty_weight_lb": {
+      "value": 125000,
+      "status": "estimated",
+      "source_id": "internal-estimate-004"
+    },
+    "fuel_capacity_gal": {
+      "value": 18000,
+      "status": "estimated",
+      "source_id": "internal-estimate-005",
+      "notes": "Total usable fuel at an assumed 6.7 lb/gal."
+    },
+    "static_thrust_per_engine_lbf": {
+      "value": 35000,
+      "status": "estimated",
+      "source_id": "internal-estimate-006",
+      "range": [30000, 40000]
+    },
+    "maximum_operating_mach": {
+      "value": 1.75,
+      "status": "creative",
+      "source_id": "creative-limit-001",
+      "notes": "Operational margin above the announced 1.7 Mach cruise target."
+    }
+  },
+  "configuration": {
+    "airframe": "delta-wing, four-engine supersonic transport concept",
+    "icao_type_designator": "BOOM",
+    "icao_aircraft_type": "supersonic transport",
+    "default_registration": "NOVBOOM",
+    "model_status": "high-detail-original-model-planned",
+    "quality_target": "high-detail community aircraft with FBW A380-class visual and systems depth",
+    "asset_policy": "original and independently licensed assets only"
+  }
+}

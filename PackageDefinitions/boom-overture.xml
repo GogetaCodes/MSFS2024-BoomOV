@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Name="boom-overture" Version="0.1.0">
+  <ItemSettings>
+    <ContentType>AIRCRAFT</ContentType>
+    <Title>Boom Overture</Title>
+    <Manufacturer>Boom Supersonic</Manufacturer>
+    <Creator>MSFS BoomOV Community Project</Creator>
+  </ItemSettings>
+  <Flags>
+    <VisibleInStore>false</VisibleInStore>
+    <CanBeReferenced>false</CanBeReferenced>
+  </Flags>
+  <AssetGroups>
+    <AssetGroup Name="Aircraft" Version="0.1.0">
+      <Type>Copy</Type>
+      <Flags>
+        <FSXCompatibility>false</FSXCompatibility>
+      </Flags>
+      <AssetDir>PackageSources\boom-overture\</AssetDir>
+      <OutputDir>.\</OutputDir>
+    </AssetGroup>
+  </AssetGroups>
+</AssetPackage>

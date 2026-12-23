@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SimBase.Document Type="Project" id="BoomOverture" version="1.0">
+  <Descr>Boom Overture MSFS 2024 aircraft project</Descr>
+  <Configurations>
+    <Configuration id="default">
+      <Packages>
+        <Package>PackageDefinitions\boom-overture.xml</Package>
+      </Packages>
+    </Configuration>
+  </Configurations>
+</SimBase.Document>
