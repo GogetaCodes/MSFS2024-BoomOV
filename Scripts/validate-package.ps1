@@ -48,8 +48,14 @@ foreach ($file in $requiredFiles) {
 }
 
 try {
-    [xml](Get-Content -LiteralPath (Join-Path $root 'BoomOvertureProject.xml') -Raw) | Out-Null
-    [xml](Get-Content -LiteralPath (Join-Path $root 'PackageDefinitions\boom-overture.xml') -Raw) | Out-Null
+    $project = [xml](Get-Content -LiteralPath (Join-Path $root 'BoomOvertureProject.xml') -Raw)
+    $package = [xml](Get-Content -LiteralPath (Join-Path $root 'PackageDefinitions\boom-overture.xml') -Raw)
+    if ($project.DocumentElement.LocalName -ne 'Project') {
+        $errors.Add("BoomOvertureProject.xml root must be <Project> (found <$($project.DocumentElement.LocalName)>).")
+    }
+    if ($package.DocumentElement.LocalName -ne 'AssetPackage') {
+        $errors.Add("Package definition root must be <AssetPackage> (found <$($package.DocumentElement.LocalName)>).")
+    }
 }
 catch {
     $errors.Add("Project XML is not well-formed: $($_.Exception.Message)")

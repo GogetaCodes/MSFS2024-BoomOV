@@ -12,7 +12,7 @@
   </Flags>
   <AssetGroups>
     <!-- SimObject groups are compiled by the SDK: glTF models and PNG textures are converted for the sim. -->
-    <AssetGroup Name="Aircraft" Version="0.2.0">
+    <AssetGroup Name="Aircraft">
       <Type>SimObject</Type>
       <Flags>
         <FSXCompatibility>false</FSXCompatibility>
