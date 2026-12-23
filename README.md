@@ -28,8 +28,20 @@ and simulator testing.
 - `Data/sources.md` - source provenance and assumptions
 - `MODELING-SCOPE.md` - modeling, licensing, systems, and acceptance targets
 - `Scripts/validate-package.ps1` - local consistency checks
-- `Tools/blender/build_blockout.py` - regenerates the scaled exterior blockout:
-  `blender -b <file.blend> --python Tools\blender\build_blockout.py`
+- `Tools/blender/build_blockout.py` - regenerates the scaled exterior blockout
+- `Tools/blender/build_textures.py` - adds UVs, MSFS 2024 PBR materials and the
+  concept livery textures (written to `textures/` next to the `.blend`)
+
+To see results live, run the scripts inside the open Blender session from the
+Python Console (both scripts save the file when they finish):
+
+```python
+bpy.ops.script.python_file_run(filepath=r"G:\MSFS-BoomOV\Tools\blender\build_blockout.py")
+bpy.ops.script.python_file_run(filepath=r"G:\MSFS-BoomOV\Tools\blender\build_textures.py")
+```
+
+Running them with `blender -b` edits the file on disk instead; close the file in
+Blender first so an open session does not overwrite the result.
 
 ## Validate the skeleton
 

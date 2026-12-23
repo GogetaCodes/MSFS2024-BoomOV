@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "blender": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-for-blender"],
+      "env": {
+        "UV_CACHE_DIR": "G:\\GameDev\\Tools\\uv-cache",
+        "DISABLE_TELEMETRY": "true"
+      }
+    }
+  }
+}
