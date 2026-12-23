@@ -28,6 +28,8 @@ and simulator testing.
 - `Data/sources.md` - source provenance and assumptions
 - `MODELING-SCOPE.md` - modeling, licensing, systems, and acceptance targets
 - `Scripts/validate-package.ps1` - local consistency checks
+- `Tools/blender/build_blockout.py` - regenerates the scaled exterior blockout:
+  `blender -b <file.blend> --python Tools\blender\build_blockout.py`
 
 ## Validate the skeleton
 
