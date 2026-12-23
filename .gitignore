@@ -1,5 +1,7 @@
 _PackageInt/
 Packages/
+PackagesMetadata/
+*.xml.user
 *.log
 *.sqp
 Thumbs.db

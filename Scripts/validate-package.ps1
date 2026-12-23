@@ -56,6 +56,9 @@ try {
     if ($package.DocumentElement.LocalName -ne 'AssetPackage') {
         $errors.Add("Package definition root must be <AssetPackage> (found <$($package.DocumentElement.LocalName)>).")
     }
+    elseif (-not $package.AssetPackage.PackageOrderHint) {
+        $errors.Add('Package definition needs a <PackageOrderHint> (CUSTOM_SIMOBJECTS for this aircraft); MSFS 2024 fails validation without it.')
+    }
 }
 catch {
     $errors.Add("Project XML is not well-formed: $($_.Exception.Message)")

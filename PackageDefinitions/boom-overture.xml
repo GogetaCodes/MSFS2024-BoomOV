@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<AssetPackage Name="boom-overture" Version="0.1.0">
-  <ItemSettings>
-    <ContentType>AIRCRAFT</ContentType>
-    <Title>Boom Overture</Title>
-    <Manufacturer>Boom Supersonic</Manufacturer>
-    <Creator>MSFS BoomOV Community Project</Creator>
-  </ItemSettings>
-  <Flags>
-    <VisibleInStore>false</VisibleInStore>
-    <CanBeReferenced>false</CanBeReferenced>
-  </Flags>
-  <AssetGroups>
-    <!-- SimObject groups are compiled by the SDK: glTF models and PNG textures are converted for the sim. -->
-    <AssetGroup Name="Aircraft">
-      <Type>SimObject</Type>
-      <Flags>
-        <FSXCompatibility>false</FSXCompatibility>
-      </Flags>
-      <AssetDir>PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\</AssetDir>
-      <OutputDir>SimObjects\Airplanes\boom-overture\</OutputDir>
-    </AssetGroup>
-  </AssetGroups>
+<AssetPackage Version="0.1.0">
+	<PackageOrderHint>CUSTOM_SIMOBJECTS</PackageOrderHint>
+	<ItemSettings>
+		<ContentType>AIRCRAFT</ContentType>
+		<Title>Boom Overture</Title>
+		<Manufacturer>Boom Supersonic</Manufacturer>
+		<Creator>MSFS BoomOV Community Project</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<AssetGroups>
+		<AssetGroup Name="Aircraft">
+			<Type Version="1">SimObject</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\</AssetDir>
+			<OutputDir>SimObjects\Airplanes\boom-overture\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
 </AssetPackage>
+
