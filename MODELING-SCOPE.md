@@ -98,6 +98,23 @@ The first complete release should target:
 7. **Release gate:** package validation, licensing review, liveries, manual,
    known limitations, and community testing completed.
 
+## First sim test checklist
+
+Items set from assumptions in the Blender pipeline that must be confirmed in MSFS:
+
+- Nose points forward (model uses Blender -Y as forward) and the aircraft sits
+  on its wheels at the right height (contact points in `flight_model.cfg`).
+- Gear: retracts/extends with doors in the right order; nose wheel steers the
+  right way; tires roll forward.
+- Control surfaces: elevator, aileron and rudder deflect in the correct
+  direction (frame 0/100 directions in `build_animations.py` are assumptions);
+  flaps go down.
+- Engine fans spin; navigation, beacon, strobe, landing and taxi lights appear
+  at their nodes.
+- Cockpit: camera eye point, windshield transparency, no see-through gaps;
+  thrust levers follow the throttles.
+- Liveries: all three appear in the aircraft selector with the right colours.
+
 ## Scope caveat
 
 A380/FlyByWire parity is a long-term quality benchmark rather than a promise

@@ -11,13 +11,14 @@
     <CanBeReferenced>false</CanBeReferenced>
   </Flags>
   <AssetGroups>
-    <AssetGroup Name="Aircraft" Version="0.1.0">
-      <Type>Copy</Type>
+    <!-- SimObject groups are compiled by the SDK: glTF models and PNG textures are converted for the sim. -->
+    <AssetGroup Name="Aircraft" Version="0.2.0">
+      <Type>SimObject</Type>
       <Flags>
         <FSXCompatibility>false</FSXCompatibility>
       </Flags>
-      <AssetDir>PackageSources\boom-overture\</AssetDir>
-      <OutputDir>.\</OutputDir>
+      <AssetDir>PackageSources\boom-overture\SimObjects\Airplanes\boom-overture\</AssetDir>
+      <OutputDir>SimObjects\Airplanes\boom-overture\</OutputDir>
     </AssetGroup>
   </AssetGroups>
 </AssetPackage>

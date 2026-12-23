@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{6bbb6938-e69f-4f98-8c21-a0984ee629d4}" version="1.1">
+	<LODS>
+		<LOD minSize="0.0" ModelFile="Overture_Exterior.gltf"/>
+	</LODS>
+	<Behaviors>
+		<Include ModelBehaviorFile="Asobo\Exterior.xml"/>
+		<Component ID="Gear">
+			<UseTemplate Name="ASOBO_GEAR_Center_Template"/>
+			<UseTemplate Name="ASOBO_GEAR_Left_Template"/>
+			<UseTemplate Name="ASOBO_GEAR_Right_Template"/>
+			<UseTemplate Name="ASOBO_GEAR_Steering_Template"/>
+			<UseTemplate Name="ASOBO_GEAR_Center_Tire_Template">
+				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GEAR_Left_Tire_Template">
+				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GEAR_Right_Tire_Template">
+				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+			</UseTemplate>
+		</Component>
+		<Component ID="Handling">
+			<UseTemplate Name="ASOBO_HANDLING_Elevator_Template"/>
+			<UseTemplate Name="ASOBO_HANDLING_Aileron_Template"/>
+			<UseTemplate Name="ASOBO_HANDLING_Rudder_Template"/>
+			<UseTemplate Name="ASOBO_HANDLING_Flaps_Template"/>
+		</Component>
+		<Component ID="Engines">
+			<Component ID="ENGINE_Turbine_1" Node="ENGINE_Turbine_1">
+				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+					<ID>1</ID>
+					<ANIM_NAME>ENGINE_Turbine_1</ANIM_NAME>
+				</UseTemplate>
+			</Component>
+			<Component ID="ENGINE_Turbine_2" Node="ENGINE_Turbine_2">
+				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+					<ID>2</ID>
+					<ANIM_NAME>ENGINE_Turbine_2</ANIM_NAME>
+				</UseTemplate>
+			</Component>
+			<Component ID="ENGINE_Turbine_3" Node="ENGINE_Turbine_3">
+				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+					<ID>3</ID>
+					<ANIM_NAME>ENGINE_Turbine_3</ANIM_NAME>
+				</UseTemplate>
+			</Component>
+			<Component ID="ENGINE_Turbine_4" Node="ENGINE_Turbine_4">
+				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+					<ID>4</ID>
+					<ANIM_NAME>ENGINE_Turbine_4</ANIM_NAME>
+				</UseTemplate>
+			</Component>
+		</Component>
+	</Behaviors>
+</ModelInfo>

@@ -7,43 +7,59 @@ available and clearly labelled engineering estimates where it is not.
 
 ## Current milestone
 
-- MSFS package definition and source layout
-- Editable flight, engine, systems, and camera configuration
+- MSFS package definition and source layout (SimObject asset group)
+- Scripted Blender pipeline producing an animated exterior and starter cockpit
+- Exported glTF models with Asobo model behaviors, three liveries, and lights
+- Contact points, engine positions and eye point measured from the model
 - Public, estimated, and creative values kept in a machine-readable profile
 - A validator for package structure and data-provenance rules
 - A [high-detail modeling and production scope](MODELING-SCOPE.md)
-- Placeholder markers for the missing exterior and cockpit models
 
-The project does **not** currently claim to reproduce proprietary Boom
-Supersonic performance data or to be an installable, visible aircraft in the
-simulator. A placeholder or licensed 3D model must be supplied before packaging
-and simulator testing.
+The model is ready for its first in-sim test but is still a procedural first
+pass: shapes beyond the public 201 x 106 x 36 ft envelope, mechanisms, and the
+flight deck layout are estimates. It does **not** reproduce proprietary Boom
+Supersonic data.
 
 ## Project layout
 
 - `BoomOvertureProject.xml` - MSFS project entry point
 - `PackageDefinitions/` - package build definition
-- `PackageSources/` - files copied into the built Community package
+- `PackageSources/` - aircraft sources compiled into the Community package
 - `Data/aircraft-profile.json` - canonical dimensions and performance targets
 - `Data/sources.md` - source provenance and assumptions
 - `MODELING-SCOPE.md` - modeling, licensing, systems, and acceptance targets
 - `Scripts/validate-package.ps1` - local consistency checks
-- `Tools/blender/build_blockout.py` - regenerates the scaled exterior blockout
-- `Tools/blender/build_textures.py` - adds UVs, MSFS 2024 PBR materials and the
-  concept livery textures (written to `textures/` next to the `.blend`)
+- `.vscode/mcp.json` - MCP for Blender server for live, agent-driven Blender work
 
-To see results live, run the scripts inside the open Blender session from the
-Python Console (both scripts save the file when they finish):
+## Blender pipeline
+
+Scripts in `Tools/blender/` rebuild everything from code, in this order:
+
+1. `build_airframe.py` - exterior geometry: fuselage, wings with separate flaps
+   and elevons, fin and rudder, detailed engines (inlet, fan, exhaust, pylon),
+   landing gear with actuators and doors, belly fairing, light nodes
+2. `build_animations.py` - MSFS-named NLA tracks (gear, doors, steering, tires,
+   flaps, elevons, rudder, engine fans)
+3. `build_textures.py` - UVs, MSFS 2024 PBR materials, rivet/panel normal maps
+   and the `concept`, `house_white` and `midnight` liveries
+4. `build_cockpit.py` - starter flight deck: shell, displays, sidesticks,
+   pedestal with animated thrust levers, seats, eye point
+5. `export_package.py` - exports both models with the MSFS multi-exporter, adds
+   model behaviors, writes `model.cfg` and the livery texture folders
+
+Run them inside the open Blender session (they save the file when done):
 
 ```python
-bpy.ops.script.python_file_run(filepath=r"G:\MSFS-BoomOV\Tools\blender\build_blockout.py")
-bpy.ops.script.python_file_run(filepath=r"G:\MSFS-BoomOV\Tools\blender\build_textures.py")
+for s in ("build_airframe", "build_animations", "build_textures", "build_cockpit", "export_package"):
+    bpy.ops.script.python_file_run(filepath=rf"G:\MSFS-BoomOV\Tools\blender\{s}.py")
 ```
 
 Running them with `blender -b` edits the file on disk instead; close the file in
-Blender first so an open session does not overwrite the result.
+Blender first so an open session does not overwrite the result. If the export
+fails with a `normalTexture` assertion, restart Blender: the glTF add-on was
+reloaded mid-session and the MSFS exporter holds stale classes.
 
-## Validate the skeleton
+## Validate and build
 
 From PowerShell:
 
@@ -51,9 +67,9 @@ From PowerShell:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\validate-package.ps1
 ```
 
-For the eventual MSFS package build, open `BoomOvertureProject.xml` in the
-MSFS 2024 Package Builder, resolve any SDK schema differences reported there,
-and build the `boom-overture` package.
+Then open `BoomOvertureProject.xml` in MSFS 2024 Developer Mode (Project Editor)
+and build the `boom-overture` package. Things to verify on the first flight
+test are listed in [MODELING-SCOPE.md](MODELING-SCOPE.md#first-sim-test-checklist).
 
 ## Data policy
 
