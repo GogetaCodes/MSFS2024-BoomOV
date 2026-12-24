@@ -102,7 +102,6 @@ if (Test-Path -LiteralPath $profilePath) {
         $cfgChecks = @(
             @{ Path = $flightModelPath; Key = 'max_gross_weight'; Expected = $profile.targets.maximum_takeoff_weight_lb.value },
             @{ Path = $flightModelPath; Key = 'empty_weight'; Expected = $profile.targets.empty_weight_lb.value },
-            @{ Path = $flightModelPath; Key = 'fuel_capacity'; Expected = $profile.targets.fuel_capacity_gal.value },
             @{ Path = $flightModelPath; Key = 'wing_span'; Expected = $profile.targets.wingspan_ft.value },
             @{ Path = $flightModelPath; Key = 'fuselage_length'; Expected = $profile.targets.length_ft.value },
             @{ Path = $enginePath; Key = 'static_thrust'; Expected = $profile.targets.static_thrust_per_engine_lbf.value }
@@ -116,6 +115,18 @@ if (Test-Path -LiteralPath $profilePath) {
             $actual = Get-IniValue -Path $check.Path -Key $check.Key
             if ($null -ne $actual -and [double]$actual -ne [double]$check.Expected) {
                 $errors.Add("CFG value '$($check.Key)' is $actual but aircraft-profile.json defines $($check.Expected).")
+            }
+        }
+
+        # MSFS 2024 has no fuel_capacity key; total the tank capacities (4th field of each tank line).
+        if (Test-Path -LiteralPath $flightModelPath) {
+            $tankTotal = 0.0
+            foreach ($tank in 'LeftMain', 'RightMain', 'Center1') {
+                $value = Get-IniValue -Path $flightModelPath -Key $tank
+                if ($null -ne $value) { $tankTotal += [double]($value.Split(',')[3].Trim()) }
+            }
+            if ($tankTotal -ne [double]$profile.targets.fuel_capacity_gal.value) {
+                $errors.Add("Fuel tanks total $tankTotal gal but aircraft-profile.json defines $($profile.targets.fuel_capacity_gal.value).")
             }
         }
     }
