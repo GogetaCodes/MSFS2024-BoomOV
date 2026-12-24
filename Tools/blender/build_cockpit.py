@@ -24,8 +24,8 @@ af = importlib.reload(af)
 
 COLLECTION = "Overture_Cockpit"
 SHELL_FROM, SHELL_TO = 6.6, 11.5  # metres from the nose
-EYE_X, EYE_FROM_NOSE, EYE_Z = 0.55, 9.3, 0.25  # captain eye point (+X = left seat)
-FLOOR_Z = -0.75
+EYE_X, EYE_FROM_NOSE, EYE_Z = 0.55, 9.3, 0.60  # captain eye point (+X = left seat), just below the visor edge
+FLOOR_Z = -0.40
 
 
 def y_at(metres_from_nose):
@@ -87,8 +87,7 @@ def build_shell(coll, paint, glass, rings=26, segments=48):
             face = bm.faces.new((a[k], a[n], b[n], b[k]))  # wound to face inward
             centre = face.calc_center_median()
             ang = abs(math.atan2(-centre.x, centre.z - af.center_z(s_mid / af.L)))
-            windshield = 7.0 < s_mid < 8.6 and 0.25 < ang < 1.0 and not 0.60 < ang < 0.64
-            face.material_index = 1 if windshield else 0
+            face.material_index = 1 if af.in_visor(s_mid, ang) else 0
     bm.faces.new(list(reversed(grid[0])))  # forward bulkhead, facing aft into the flight deck
     bm.faces.new(grid[-1])  # aft bulkhead, facing forward into the flight deck
     shell = af.finish(coll, "cockpit_shell", bm, recalc=False)

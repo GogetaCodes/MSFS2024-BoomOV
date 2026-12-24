@@ -160,7 +160,6 @@ def fuselage_layers(t0, t1):
     x = t * af.L  # metres from nose
     a = V * 2 * np.pi - np.pi  # 0 = crown, +-pi = belly
     arc = np.abs(a) * radius_np(t)  # metres from crown, mirrored left/right
-    abs_a = np.abs(a)
 
     m = {
         "belly": arc > 3.2,
@@ -171,8 +170,7 @@ def fuselage_layers(t0, t1):
     pitch = (last - first) / (count - 1)
     k = np.clip(np.round((x - first) / pitch), 0, count - 1)
     dx = x - (first + k * pitch)
-    m["glass"] = (((dx / 0.11) ** 4 + ((arc - 2.05) / 0.17) ** 4) < 1) | (
-        (x > 7.0) & (x < 8.6) & (abs_a > 0.25) & (abs_a < 1.0) & ~((abs_a > 0.60) & (abs_a < 0.64)))
+    m["glass"] = (((dx / 0.11) ** 4 + ((arc - 2.05) / 0.17) ** 4) < 1) | af.in_visor(x, a)
 
     door_edge = np.zeros(U.shape, dtype=bool)
     for door_x in (16.5, 44.0):

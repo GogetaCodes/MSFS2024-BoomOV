@@ -20,6 +20,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 FT = 0.3048
@@ -42,31 +43,53 @@ WING_LE = [(0.0, 0.40), (0.45, 0.62), (1.0, 0.78)]  # (fraction of semispan, sta
 WING_TE = [(0.0, 0.88), (1.0, 0.86)]
 WING_THICKNESS = 0.03  # thickness/chord
 HINGE_FROM_TE = 1.6  # metres
+# Gull wing from the renders: the inboard panel drops away from the fuselage to the inner
+# nacelle, then the outboard panel continues with a slight anhedral.
+GULL_F, GULL_DROP, TIP_DROP = 0.26, 0.45, 0.70  # kink (fraction of semispan), drop at kink and tip (m)
 # Trailing-edge surfaces per side, as fractions of semispan. Gaps sit over the nacelles.
-SURFACES = (("flap", 0.0, 0.29), ("elevon_in", 0.31, 0.51), ("elevon_out", 0.53, 1.0))
-WING_STATIONS = (0.0, 0.2, 0.29, 0.31, 0.45, 0.51, 0.53, 0.7, 1.0)
+SURFACES = (("flap", 0.0, 0.25), ("elevon_in", 0.27, 0.43), ("elevon_out", 0.45, 1.0))
+WING_STATIONS = (0.0, 0.2, 0.25, 0.26, 0.27, 0.43, 0.45, 0.7, 1.0)
 
 FIN_ROOT = (0.76, 0.99, 0.175)  # LE station, TE station, half thickness
 FIN_TIP = (0.94, 1.0, 0.06)
 FIN_HINGE = 0.78  # fraction of fin chord
+# Small horizontal stabilizer at the base of the fin (refined 2022 Overture).
+HTAIL_ROOT = (0.86, 0.99)  # LE, TE stations at the fuselage side
+HTAIL_TIP = (0.955, 0.995)
+HTAIL_SEMISPAN = 5.0  # metres from the centreline
+HTAIL_STATION_Z = 0.93  # station whose fuselage centreline sets the stabilizer height
 
-NACELLE_SPAN = (0.52, 0.30)  # outboard, inboard as fraction of semispan
-NACELLE_LEN, NACELLE_R = 8.5, 1.15
+# Engines sit in closely spaced pairs under each wing, nacelles reaching well past the trailing edge.
+NACELLE_SPAN = (0.44, 0.26)  # outboard, inboard as fraction of semispan
+NACELLE_LEN, NACELLE_R = 10.5, 1.15
+NACELLE_OVERHANG = 2.5  # metres the nacelle extends aft of the trailing edge
 # Lathe profile (axial distance from inlet, radius) and the material slot of each segment:
 # 0 = outer paint, 1 = internal duct, 2 = bare metal.
 NACELLE_PROFILE = (
     (1.40, 0.92), (0.30, 0.90), (0.00, 0.93), (0.05, 1.00), (0.60, 1.10),
-    (3.50, 1.15), (6.50, 1.10), (8.50, 0.92), (8.50, 0.86), (7.60, 0.80),
+    (4.00, 1.15), (8.50, 1.10), (10.50, 0.92), (10.50, 0.86), (9.60, 0.80),
 )
 NACELLE_SEGMENT_SLOTS = (1, 1, 2, 2, 0, 0, 0, 2, 1)
+EXHAUST_CONE = ((9.3, 0.55), (10.0, 0.45), (11.0, 0.0))
 FAN_STATION, FAN_BLADES = 1.42, 18
+
+# Wraparound visor windshield traced from Boom's renders: a dark band over the top of the
+# nose that is widest above the flight deck and tapers to points fore and aft.
+VISOR_FROM, VISOR_TO = 5.0, 11.5  # metres from the nose tip
+VISOR_MAX_ANGLE = 1.2  # radians down each side from the crown at its widest
 
 GROUND_CLEARANCE = 1.2
 WHEEL_R, WHEEL_W = 0.60, 0.40
 NOSE_WHEEL_R, NOSE_WHEEL_W = 0.50, 0.30
 NOSE_GEAR_T = 0.17
-MAIN_GEAR_T, MAIN_GEAR_X = 0.60, 3.4
-FAIRING_CENTER_Z, FAIRING_RADII = -1.25, (2.0, 4.0, 0.6)  # belly fairing over the stowed mains
+# Main gear sits between the fuselage and the inner nacelle, folds forward, and carries a
+# four-wheel bogie (two axles, BOGIE_AXLE apart, BOGIE_TRACK between wheels on an axle).
+MAIN_GEAR_T, MAIN_GEAR_X = 0.60, 2.4
+BOGIE_AXLE, BOGIE_TRACK, BOGIE_DROP = 1.3, 0.76, 0.2
+# Flat-bottomed wing-body fairing enclosing the stowed bogies: superellipse cross-section.
+FAIRING_Z, FAIRING_HALF_WIDTH, FAIRING_HALF_HEIGHT, FAIRING_HALF_LENGTH = -1.3, 4.0, 1.1, 3.8
+FAIRING_EXPONENT = 6  # superellipse exponent: higher = squarer section
+FAIRING_FWD_SHIFT = 2.9  # fairing centre sits this far ahead of the gear pivot
 
 
 # --- Shape functions ----------------------------------------------------------
@@ -110,6 +133,20 @@ def wing_profile(f):
     mid = le + 0.45 * (te - le)
     hinge = te - HINGE_FROM_TE
     return le, mid, hinge, te, th, th * (te - hinge) / (te - mid)
+
+
+def in_visor(x, angle):
+    """True where the windshield is. x: metres from the nose tip; angle: radians from the crown
+    (either side). Works on floats and numpy arrays."""
+    u = np.clip((x - VISOR_FROM) / (VISOR_TO - VISOR_FROM), 0.0, 1.0)
+    return np.abs(angle) < VISOR_MAX_ANGLE * np.sin(np.pi * u) ** 0.6
+
+
+def wing_z(f):
+    """Gull-wing chord-plane height at fraction f of the semispan: steep drop inboard, slight anhedral outboard."""
+    if f <= GULL_F:
+        return WING_Z - GULL_DROP * f / GULL_F
+    return WING_Z - GULL_DROP - (TIP_DROP - GULL_DROP) * (f - GULL_F) / (1 - GULL_F)
 
 
 # --- Mesh helpers ---------------------------------------------------------------
@@ -237,11 +274,12 @@ def build_wing(coll, side, label):
     sections = []
     for f in WING_STATIONS:
         x = side * f * HALF
+        z = wing_z(f)
         le, mid, hinge, _, th, th_h = wing_profile(f)
         sections.append([
             bm.verts.new(v)
-            for v in ((x, le, WING_Z), (x, mid, WING_Z + th), (x, hinge, WING_Z + th_h),
-                      (x, hinge, WING_Z - th_h), (x, mid, WING_Z - th))
+            for v in ((x, le, z), (x, mid, z + th), (x, hinge, z + th_h),
+                      (x, hinge, z - th_h), (x, mid, z - th))
         ])
     loft(bm, sections)
     finish(coll, f"wing_{label}", bm)
@@ -251,12 +289,13 @@ def build_wing(coll, side, label):
         sections, hinge_points = [], []
         for f in (f0, f1):
             x = side * f * HALF
+            z = wing_z(f)
             _, _, hinge, te, _, th_h = wing_profile(f)
             sections.append([
                 bm.verts.new(v)
-                for v in ((x, hinge, WING_Z + th_h), (x, te, WING_Z), (x, hinge, WING_Z - th_h))
+                for v in ((x, hinge, z + th_h), (x, te, z), (x, hinge, z - th_h))
             ])
-            hinge_points.append(Vector((x, hinge, WING_Z)))
+            hinge_points.append(Vector((x, hinge, z)))
         loft(bm, sections)
         # Hinge axis always points to +X, so a positive rotation raises the trailing edge on both wings.
         axis = (hinge_points[1] - hinge_points[0]) * side
@@ -289,6 +328,25 @@ def build_fin(coll, ground_z):
     return z_tip
 
 
+def build_htail(coll):
+    """Fixed horizontal stabilizers at the base of the fin, root buried in the tail cone."""
+    z = center_z(HTAIL_STATION_Z)
+    root_x = radius(HTAIL_STATION_Z) * 0.5
+    for side, label in ((+1, "L"), (-1, "R")):
+        bm = bmesh.new()
+        sections = []
+        for x, (le_t, te_t) in ((root_x, HTAIL_ROOT), (HTAIL_SEMISPAN, HTAIL_TIP)):
+            le, te = station_y(le_t), station_y(te_t)
+            mid = le + 0.45 * (te - le)
+            th = (te - le) * 0.02
+            sections.append([
+                bm.verts.new(v)
+                for v in ((side * x, le, z), (side * x, mid, z + th), (side * x, te, z), (side * x, mid, z - th))
+            ])
+        loft(bm, sections)
+        finish(coll, f"htail_{label}", bm)
+
+
 # --- Engines ----------------------------------------------------------------------
 
 def build_engines(coll):
@@ -297,16 +355,19 @@ def build_engines(coll):
     lowest = 0.0
     for number, (side, f) in enumerate(placements, start=1):
         _, te, th = wing_section(f)
-        front = Vector((side * f * HALF, te + 1.0 - NACELLE_LEN, WING_Z - th - NACELLE_R * 0.9))
+        wz = wing_z(f)
+        front = Vector((side * f * HALF, te + NACELLE_OVERHANG - NACELLE_LEN, wz - th - NACELLE_R * 0.9))
         lowest = min(lowest, front.z - NACELLE_R)
 
         bm = bmesh.new()
         lathe(bm, NACELLE_PROFILE, front, slots=NACELLE_SEGMENT_SLOTS)
         nacelle = finish(coll, f"nacelle_{number}", bm, origin=front, recalc=False)
 
+        # Pylon runs from behind the inlet to the trailing edge, top buried in the wing.
+        pylon_from, pylon_to = 2.0, NACELLE_LEN - NACELLE_OVERHANG
         bm = bmesh.new()
-        add_box(bm, (front.x, front.y + 4.5, (front.z + NACELLE_R + WING_Z) / 2),
-                (0.3, 6.0, WING_Z - front.z - NACELLE_R + 0.15))
+        add_box(bm, (front.x, front.y + (pylon_from + pylon_to) / 2, (front.z + NACELLE_R + wz) / 2),
+                (0.3, pylon_to - pylon_from, wz - front.z - NACELLE_R + 0.15))
         finish(coll, f"pylon_{number}", bm, origin=front)
 
         fan_center = front + Vector((0, FAN_STATION, 0))
@@ -327,7 +388,7 @@ def build_engines(coll):
         finish(coll, f"ENGINE_Turbine_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
 
         bm = bmesh.new()
-        lathe(bm, ((7.3, 0.55), (8.0, 0.45), (9.0, 0.0)), front, segments=24)
+        lathe(bm, EXHAUST_CONE, front, segments=24)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         finish(coll, f"exhaust_cone_{number}", bm, origin=front, parent=nacelle, recalc=False)
     return lowest
@@ -396,56 +457,92 @@ def build_nose_gear(coll, ground_z):
 
 
 def build_main_gear(coll, ground_z, side, label):
+    """Forward-folding main gear with a four-wheel bogie that levels itself as the leg stows."""
     x = side * MAIN_GEAR_X
     y = station_y(MAIN_GEAR_T)
-    _, _, th = wing_section(MAIN_GEAR_X / HALF)
-    pivot = Vector((x, y, WING_Z - th))
+    f = MAIN_GEAR_X / HALF
+    _, _, th = wing_section(f)
+    pivot = Vector((x, y, wing_z(f) - th))
     axle_z = ground_z + WHEEL_R
+    bogie_z = axle_z + BOGIE_DROP
 
     bm = bmesh.new()
-    add_cylinder(bm, pivot, (x, y, axle_z + 0.1), 0.18)
-    add_cylinder(bm, (x, y - 0.45, pivot.z), (x, y + 0.45, pivot.z), 0.10)  # trunnion
-    add_cylinder(bm, (x - 0.55, y, axle_z), (x + 0.55, y, axle_z), 0.08)  # axle
-    # Braces and jack run fore-aft (along the hinge axis) so they stay inside the wing when stowed.
-    add_cylinder(bm, (x, y, pivot.z - 1.0), (x, y + 1.3, pivot.z), 0.07)  # drag brace
+    add_cylinder(bm, pivot, (x, y, bogie_z), 0.18)
+    add_cylinder(bm, (x - 0.45, y, pivot.z), (x + 0.45, y, pivot.z), 0.10)  # trunnion across the fold axis
+    add_cylinder(bm, (x, y, pivot.z - 1.0), (x - side * 0.9, y, pivot.z), 0.07)  # side brace (stays in the fold plane)
     strut = finish(coll, f"gear_main_{label}", bm, origin=pivot)
-    actuator(coll, f"gear_main_{label}_actuator", (x, y - 0.12, pivot.z - 0.9),
-             (x, y - 1.1, pivot.z + 0.05), strut)
-    for i, dx in enumerate((-side * 0.35, side * 0.35), start=1):
-        wheel(coll, f"gear_main_{label}_wheel_{i}", (x + dx, y, axle_z), WHEEL_R, WHEEL_W, strut)
+    # Short jack anchored close to the pivot so it stays inside the fairing when the leg is folded.
+    actuator(coll, f"gear_main_{label}_actuator", (x + side * 0.12, y, pivot.z - 0.9),
+             (x + side * 0.12, y + 0.6, pivot.z + 0.3), strut)
 
-    # Strut-mounted door closes the strut channel; the bay door on the belly fairing covers the stowed wheels.
     bm = bmesh.new()
-    add_box(bm, (x + side * 0.22, y, pivot.z - 1.2), (0.04, 0.7, 2.2))
-    finish(coll, f"gear_main_{label}_strut_door", bm, origin=pivot, parent=strut)
-    door_z = FAIRING_CENTER_Z - FAIRING_RADII[2] - 0.02
-    door(coll, f"gear_main_{label}_door", (side * 1.4, y, door_z),
-         (side * 0.1, side * 1.4), (y - 0.75, y + 0.75), door_z)
+    half = BOGIE_AXLE / 2
+    add_cylinder(bm, (x, y - half - 0.2, axle_z), (x, y + half + 0.2, axle_z), 0.12)  # bogie beam
+    for dy in (-half, half):
+        add_cylinder(bm, (x - BOGIE_TRACK / 2 - 0.1, y + dy, axle_z), (x + BOGIE_TRACK / 2 + 0.1, y + dy, axle_z), 0.07)
+    add_box(bm, (x, y - half + 0.15, axle_z + 0.35), (0.05, 0.25, 0.5))  # pitch trimmer link
+    bogie = finish(coll, f"gear_main_{label}_bogie", bm, origin=(x, y, bogie_z), parent=strut)
+    wheel_number = 1
+    for dy in (-half, half):
+        for dx in (-BOGIE_TRACK / 2, BOGIE_TRACK / 2):
+            wheel(coll, f"gear_main_{label}_wheel_{wheel_number}", (x + dx, y + dy, axle_z), WHEEL_R, WHEEL_W, bogie)
+            wheel_number += 1
+
+    # Bay door on the fairing floor over the stowed bogie, hinged at its outboard edge.
+    door_z = FAIRING_Z - FAIRING_HALF_HEIGHT - 0.02
+    door(coll, f"gear_main_{label}_door", (side * 3.2, y - 3.05, door_z),
+         (side * 1.6, side * 3.2), (y - 4.9, y - 1.2), door_z)
 
 
-def build_belly_fairing(coll):
+def build_belly_fairing(coll, segments=32, rings=24):
+    """Flat-bottomed wing-body fairing (superellipse section) that swallows the stowed bogies."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=1.0)
-    bmesh.ops.scale(bm, vec=Vector(FAIRING_RADII), verts=bm.verts)
-    center = Vector((0, station_y(MAIN_GEAR_T), FAIRING_CENTER_Z))
-    bmesh.ops.translate(bm, vec=center, verts=bm.verts)
-    finish(coll, "belly_fairing", bm, origin=center)
+    cy = station_y(MAIN_GEAR_T) - FAIRING_FWD_SHIFT
+    angles = [2 * math.pi * k / segments for k in range(segments)]
+    grid = []
+    for i in range(rings + 1):
+        v = -1 + 2 * i / rings  # -1 at the front tip, +1 at the rear tip
+        scale = max(1 - v * v, 0.0) ** 0.5
+        y = cy + v * FAIRING_HALF_LENGTH
+        if scale < 1e-4:
+            grid.append([bm.verts.new((0, y, FAIRING_Z))])
+            continue
+        ring = []
+        p = 2 / FAIRING_EXPONENT
+        for a in angles:
+            c, s = math.cos(a), math.sin(a)
+            ring.append(bm.verts.new((FAIRING_HALF_WIDTH * scale * math.copysign(abs(c) ** p, c),
+                                      y,
+                                      FAIRING_Z + FAIRING_HALF_HEIGHT * scale * math.copysign(abs(s) ** p, s))))
+        grid.append(ring)
+    for a, b in zip(grid, grid[1:]):
+        for k in range(segments):
+            n = (k + 1) % segments
+            if len(a) == 1:
+                bm.faces.new((a[0], b[k], b[n]))
+            elif len(b) == 1:
+                bm.faces.new((a[k], b[0], a[n]))
+            else:
+                bm.faces.new((a[k], b[k], b[n], a[n]))
+    finish(coll, "belly_fairing", bm, origin=(0, cy, FAIRING_Z))
 
 
 # --- Light attach points --------------------------------------------------------------
 
 def build_light_nodes(coll, fin_top):
     tip_y = station_y(interp(WING_LE, 1.0)) + 0.6
+    tip_z = wing_z(1.0)
+    landing_z = wing_z(2.2 / HALF) - 0.3
     nodes = {
-        "LIGHT_NAV_L": (HALF, tip_y, WING_Z),
-        "LIGHT_NAV_R": (-HALF, tip_y, WING_Z),
-        "LIGHT_STROBE_L": (HALF, tip_y + 2.5, WING_Z),
-        "LIGHT_STROBE_R": (-HALF, tip_y + 2.5, WING_Z),
+        "LIGHT_NAV_L": (HALF, tip_y, tip_z),
+        "LIGHT_NAV_R": (-HALF, tip_y, tip_z),
+        "LIGHT_STROBE_L": (HALF, tip_y + 2.5, tip_z),
+        "LIGHT_STROBE_R": (-HALF, tip_y + 2.5, tip_z),
         "LIGHT_TAIL": (0, station_y(1.0), fin_top - 0.3),
         "LIGHT_BEACON": (0, station_y(0.50), R + 0.05),
         "LIGHT_BEACON_BELLY": (0, station_y(0.45), -R - 0.05),
-        "LIGHT_LANDING_L": (2.2, station_y(0.45), WING_Z - 0.3),
-        "LIGHT_LANDING_R": (-2.2, station_y(0.45), WING_Z - 0.3),
+        "LIGHT_LANDING_L": (2.2, station_y(0.45), landing_z),
+        "LIGHT_LANDING_R": (-2.2, station_y(0.45), landing_z),
         "LIGHT_TAXI": (0, station_y(NOSE_GEAR_T) - 0.2, -radius(NOSE_GEAR_T) - 0.6),
     }
     for name, loc in nodes.items():
@@ -480,6 +577,7 @@ def main():
     lowest = build_engines(coll)
     ground_z = min(lowest, -R) - GROUND_CLEARANCE
     fin_top = build_fin(coll, ground_z)
+    build_htail(coll)
     build_nose_gear(coll, ground_z)
     build_belly_fairing(coll)
     for side, label in ((+1, "L"), (-1, "R")):
