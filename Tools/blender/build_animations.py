@@ -1,4 +1,4 @@
-"""Keyframe the exterior animations onto MSFS-named NLA tracks.
+﻿"""Keyframe the exterior animations onto MSFS-named NLA tracks.
 
 Run after build_airframe.py (live or headless, same as the other scripts).
 
@@ -90,13 +90,19 @@ def main():
              [(0, -ELEVON_TRAVEL), (50, 0), (100, ELEVON_TRAVEL)])
     keys(o["rudder"], "HANDLING_Rudder", x, [(0, -RUDDER_TRAVEL), (50, 0), (100, RUDDER_TRAVEL)])
 
-    # Nose gear folds aft (+X rotation); mains fold inboard about the fore-aft axis.
+    # Nose gear folds aft (+X); mains fold forward (-X) from the wing-root pivot.
     keys(o["gear_nose"], "GEAR_Center", x, gear_cycle(GEAR_RETRACT))
     keys(o["gear_nose_door_L"], "GEAR_Center", y, door_cycle(-DOOR_OPEN))
     keys(o["gear_nose_door_R"], "GEAR_Center", y, door_cycle(DOOR_OPEN))
     spin(o["gear_nose_steer"], "GEAR_Steering", z)
     for side, sign, track in (("L", 1, "GEAR_Left"), ("R", -1, "GEAR_Right")):
-        keys(o[f"gear_main_{side}"], track, y, gear_cycle(sign * GEAR_RETRACT))
+        keys(o[f"gear_main_{side}"], track, x, gear_cycle(-GEAR_RETRACT))
+        keys(
+            o[f"gear_main_{side}_bogie"],
+            track,
+            x,
+            [(0, GEAR_RETRACT), (DOOR_OPEN_FRAME, GEAR_RETRACT), (100, 0)],
+        )
         keys(o[f"gear_main_{side}_door"], track, y, door_cycle(-sign * DOOR_OPEN))
 
     for name, obj in o.items():

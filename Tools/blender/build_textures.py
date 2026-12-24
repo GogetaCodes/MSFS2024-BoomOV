@@ -1,4 +1,4 @@
-"""Add UVs, MSFS 2024 PBR materials and livery textures to the exterior.
+﻿"""Add UVs, MSFS 2024 PBR materials and livery textures to the exterior.
 
 Run after build_airframe.py (live or headless, same as the other scripts).
 
@@ -330,13 +330,23 @@ def texture_set(root, prefix, layers, albedo):
 
 # --- Materials --------------------------------------------------------------
 
-def material(name, color=(1.0, 1.0, 1.0), metallic=1.0, rough=1.0, maps=None, kind="msfs_standard"):
+def material(
+    name,
+    color=(1.0, 1.0, 1.0),
+    metallic=1.0,
+    rough=1.0,
+    alpha=1.0,
+    maps=None,
+    kind="msfs_standard",
+):
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True  # the MSFS add-on writes into the node tree
     mat.msfs_material_type = kind
-    mat.msfs_base_color_factor = (*color, 1.0)
+    mat.msfs_base_color_factor = (*color, alpha)
     mat.msfs_metallic_factor = metallic
     mat.msfs_roughness_factor = rough
+    if alpha < 1.0:
+        mat.msfs_alpha_mode = "BLEND"
     if maps:
         albd, comp, norm = maps
         mat.msfs_base_color_texture = albd
@@ -380,6 +390,32 @@ def main():
     gear_metal = material("OVT_GearMetal", color=(0.55, 0.56, 0.58), metallic=1.0, rough=0.4)
     chrome = material("OVT_Chrome", color=(0.9, 0.9, 0.92), metallic=1.0, rough=0.08)
     tire = material("OVT_Tire", color=(0.03, 0.03, 0.03), metallic=0.0, rough=0.85, kind="msfs_tire")
+    windshield = material(
+        "OVT_Windshield",
+        color=(0.035, 0.065, 0.09),
+        metallic=0.0,
+        rough=0.08,
+        alpha=0.28,
+        kind="msfs_glass",
+    )
+    windshield_frame = material(
+        "OVT_WindshieldFrame",
+        color=(0.025, 0.03, 0.035),
+        metallic=0.45,
+        rough=0.18,
+    )
+    nose_metal = material(
+        "OVT_NoseMetal",
+        color=(0.55, 0.57, 0.60),
+        metallic=1.0,
+        rough=0.24,
+    )
+    seam = material(
+        "OVT_NoseSeam",
+        color=(0.08, 0.09, 0.10),
+        metallic=0.1,
+        rough=0.55,
+    )
 
     wing_parts = [o for n, o in objects.items() if n.startswith(("wing_", "flap_", "elevon_"))]
     for obj in wing_parts:
@@ -400,9 +436,19 @@ def main():
         elif name.startswith("nacelle_"):
             flat_uvs(obj)
             assign(obj, nacelle, internal, engine_metal)  # slot order set by build_airframe
-        elif name.startswith("pylon_"):
+        elif name.startswith("pylon_") or name.startswith("htail_"):
             flat_uvs(obj)
             assign(obj, nacelle)
+        elif name.startswith("WINDSHIELD_") and not name.startswith(("WINDSHIELD_FRAME_", "WINDSHIELD_MULLION_")):
+            flat_uvs(obj)
+            assign(obj, windshield)
+        elif name.startswith(("WINDSHIELD_FRAME_", "WINDSHIELD_MULLION_")):
+            flat_uvs(obj)
+            assign(obj, windshield_frame)
+        elif name.startswith(("pitot_", "aoa_vane_")):
+            assign(obj, nose_metal)
+        elif name == "nose_radome_seam":
+            assign(obj, seam)
         elif name.startswith("ENGINE_Turbine_"):
             assign(obj, fan)
         elif name.startswith("exhaust_cone_"):

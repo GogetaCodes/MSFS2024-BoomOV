@@ -146,6 +146,19 @@ if ($warnings.Count -gt 0) {
     $warnings | ForEach-Object { Write-Host "  - $_" -ForegroundColor Yellow }
 }
 
+$blenderScripts = @(
+    'Tools\blender\build_airframe.py',
+    'Tools\blender\build_animations.py',
+    'Tools\blender\build_textures.py',
+    'Tools\blender\build_cockpit.py',
+    'Tools\blender\export_package.py',
+    'Tools\blender\run_pipeline.py',
+    'Tools\blender\verify_gear_motion.py'
+)
+foreach ($file in $blenderScripts) {
+    Test-RequiredFile -RelativePath $file
+}
+
 if ($errors.Count -gt 0) {
     Write-Host 'Validation failed:' -ForegroundColor Red
     $errors | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }

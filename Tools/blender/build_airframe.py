@@ -139,7 +139,8 @@ def in_visor(x, angle):
     """True where the windshield is. x: metres from the nose tip; angle: radians from the crown
     (either side). Works on floats and numpy arrays."""
     u = np.clip((x - VISOR_FROM) / (VISOR_TO - VISOR_FROM), 0.0, 1.0)
-    return np.abs(angle) < VISOR_MAX_ANGLE * np.sin(np.pi * u) ** 0.6
+    envelope = np.maximum(np.sin(np.pi * u), 0.0)
+    return np.abs(angle) < VISOR_MAX_ANGLE * envelope ** 0.6
 
 
 def wing_z(f):
@@ -247,7 +248,7 @@ def reset_collection():
 
 # --- Fuselage, wing, fin ----------------------------------------------------------
 
-def build_fuselage(coll, segments=32, rings=48):
+def build_fuselage(coll, segments=64, rings=96):
     bm = bmesh.new()
     tip = bm.verts.new((0, station_y(0), center_z(0)))
     prev = None
@@ -263,10 +264,134 @@ def build_fuselage(coll, segments=32, rings=48):
             if prev is None:
                 bm.faces.new((tip, ring[k], ring[n]))
             else:
+                if i > 1:
+                    x_mid = ((i - 0.5) / rings) * L
+                    crown_angle = ((2 * math.pi * (k + 0.5) / segments - math.pi / 2 + math.pi) % (2 * math.pi)) - math.pi
+                    if in_visor(x_mid, crown_angle):
+                        continue
                 bm.faces.new((prev[k], ring[k], ring[n], prev[n]))
         prev = ring
     bm.faces.new(list(reversed(prev)))
     return finish(coll, "fuselage", bm)
+
+
+def visor_half_angle(x_from_nose):
+    u = max(0.0, min(1.0, (x_from_nose - VISOR_FROM) / (VISOR_TO - VISOR_FROM)))
+    return VISOR_MAX_ANGLE * math.sin(math.pi * u) ** 0.6 if 0.0 < u < 1.0 else 0.0
+
+
+def fuselage_surface(x_from_nose, angle, offset=0.0):
+    t = x_from_nose / L
+    r = radius(t) + offset
+    zc = center_z(t)
+    return Vector((r * math.sin(angle), station_y(t), zc + r * math.cos(angle)))
+
+
+def build_surface_panel(coll, name, x0, x1, a0, a1, nx=8, na=8, offset=0.025):
+    bm = bmesh.new()
+    grid = []
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        width = visor_half_angle(x)
+        a_lo = a0(x, width) if callable(a0) else a0
+        a_hi = a1(x, width) if callable(a1) else a1
+        row = [
+            bm.verts.new(fuselage_surface(x, a_lo + (a_hi - a_lo) * j / na, offset))
+            for j in range(na + 1)
+        ]
+        grid.append(row)
+    for i in range(nx):
+        for j in range(na):
+            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    return finish(coll, name, bm, origin=(0, 0, 0))
+
+
+def build_strip(coll, name, points, radius_value=0.018, sides=8):
+    bm = bmesh.new()
+    for a, b in zip(points, points[1:]):
+        add_cylinder(bm, a, b, radius_value, sides)
+    return finish(coll, name, bm, origin=(0, 0, 0))
+
+
+def build_windshield(coll):
+    # The public Overture renders use a broad, continuous visor with multiple swept panes.
+    # Pane boundaries are estimates; geometry, seal and frame depth are original.
+    x0, x1 = VISOR_FROM + 0.18, VISOR_TO - 0.15
+    panes = (
+        ("WINDSHIELD_OUTER_R", -1.00, -0.48),
+        ("WINDSHIELD_MAIN_R", -0.48, -0.04),
+        ("WINDSHIELD_MAIN_L", 0.04, 0.48),
+        ("WINDSHIELD_OUTER_L", 0.48, 1.00),
+    )
+    for name, lo, hi in panes:
+        build_surface_panel(
+            coll, name, x0, x1,
+            lambda x, width, v=lo: width * v,
+            lambda x, width, v=hi: width * v,
+            nx=18, na=10, offset=0.045,
+        )
+
+    # Exterior frame follows the visor outline. Pane dividers cross the fitted surface.
+    sample_count = 28
+    for value in (1.0, -1.0):
+        edge = [
+            fuselage_surface(
+                x0 + (x1 - x0) * i / sample_count,
+                value * visor_half_angle(x0 + (x1 - x0) * i / sample_count),
+                0.065,
+            )
+            for i in range(sample_count + 1)
+        ]
+        build_strip(coll, f"WINDSHIELD_FRAME_{'L' if value > 0 else 'R'}", edge, 0.025, 10)
+
+    front = [
+        fuselage_surface(x0, -visor_half_angle(x0) + 2 * visor_half_angle(x0) * i / 18, 0.065)
+        for i in range(19)
+    ]
+    rear = [
+        fuselage_surface(x1, -visor_half_angle(x1) + 2 * visor_half_angle(x1) * i / 18, 0.065)
+        for i in range(19)
+    ]
+    build_strip(coll, "WINDSHIELD_FRAME_FRONT", front, 0.027, 10)
+    build_strip(coll, "WINDSHIELD_FRAME_REAR", rear, 0.027, 10)
+
+    for index, fraction in enumerate((-0.48, -0.04, 0.04, 0.48), start=1):
+        seam = [
+            fuselage_surface(
+                x0 + (x1 - x0) * i / sample_count,
+                fraction * visor_half_angle(x0 + (x1 - x0) * i / sample_count),
+                0.07,
+            )
+            for i in range(sample_count + 1)
+        ]
+        build_strip(coll, f"WINDSHIELD_MULLION_{index}", seam, 0.018, 8)
+
+
+def build_nose_details(coll):
+    # Radome joint, nose service hatch, pitot/temperature probes and AoA vanes.
+    seam_t = 0.075
+    y = station_y(seam_t)
+    zc = center_z(seam_t)
+    r = radius(seam_t) + 0.02
+    seam = [
+        Vector((r * math.sin(a), y, zc + r * math.cos(a)))
+        for a in [2 * math.pi * i / 64 for i in range(65)]
+    ]
+    build_strip(coll, "nose_radome_seam", seam, 0.008, 6)
+
+    for side, label in ((+1, "L"), (-1, "R")):
+        bm = bmesh.new()
+        p0 = Vector((side * 0.58, station_y(0.105), center_z(0.105) - 0.20))
+        p1 = p0 + Vector((side * 0.35, -0.85, 0.02))
+        add_cylinder(bm, p0, p1, 0.024, 12)
+        finish(coll, f"pitot_{label}", bm, origin=p0)
+
+        bm = bmesh.new()
+        vane_base = Vector((side * 0.93, station_y(0.17), -0.08))
+        verts = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+        bmesh.ops.scale(bm, vec=(0.025, 0.34, 0.12), verts=verts)
+        bmesh.ops.translate(bm, vec=vane_base, verts=verts)
+        finish(coll, f"aoa_vane_{label}", bm, origin=vane_base)
 
 
 def build_wing(coll, side, label):
@@ -572,6 +697,8 @@ def main():
 
     coll = reset_collection()
     build_fuselage(coll)
+    build_windshield(coll)
+    build_nose_details(coll)
     for side, label in ((+1, "L"), (-1, "R")):
         build_wing(coll, side, label)
     lowest = build_engines(coll)
