@@ -445,7 +445,7 @@ def main():
             assign(obj, nose_metal)
         elif name == "nose_radome_seam":
             assign(obj, seam)
-        elif name.startswith(("ENGINE_Turbine_", "engine_spinner_")):
+        elif name.startswith(("ENGINE_Turbine_", "engine_spinner_", "engine_stator_")):
             assign(obj, fan)
         elif name.startswith((
             "exhaust_cone_", "reverser_", "engine_intake_lip_",

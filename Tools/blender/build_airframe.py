@@ -649,16 +649,60 @@ def build_engines(coll):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         for i in range(FAN_BLADES):
             blade = []
-            for r, twist in ((0.30, math.radians(30)), (0.89, math.radians(60))):
-                c = Vector((math.sin(twist), math.cos(twist), 0)) * 0.14
-                t = Vector((math.cos(twist), -math.sin(twist), 0)) * 0.015
-                blade.append([bm.verts.new(c * sx + t * st + Vector((0, 0, r)))
-                              for sx, st in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+            radial_stations = (0.28, 0.36, 0.50, 0.66, 0.78, 0.86, 0.91)
+            for index, r in enumerate(radial_stations):
+                u = (r - radial_stations[0]) / (radial_stations[-1] - radial_stations[0])
+                twist = math.radians(12 + 43 * u)
+                sweep = 0.13 * u ** 1.25
+                chord = 0.255 * (1 - 0.46 * u)
+                thickness = 0.022 * (1 - 0.62 * u)
+                chord_axis = Vector((math.cos(twist), -math.sin(twist), 0))
+                normal = Vector((math.sin(twist), math.cos(twist), 0))
+                centre = Vector((sweep, -0.025 * u, r))
+                blade.append([
+                    bm.verts.new(centre - chord_axis * chord * 0.48
+                                 + normal * thickness * 0.42),
+                    bm.verts.new(centre + chord_axis * chord * 0.52
+                                 + normal * thickness * 0.34),
+                    bm.verts.new(centre + chord_axis * chord * 0.48
+                                 - normal * thickness * 0.38),
+                    bm.verts.new(centre - chord_axis * chord * 0.52
+                                 - normal * thickness * 0.42),
+                ])
             loft(bm, blade)
             verts = [v for ring in blade for v in ring]
             bmesh.ops.rotate(bm, verts=verts, matrix=Matrix.Rotation(2 * math.pi * i / FAN_BLADES, 3, "Y"))
             bmesh.ops.translate(bm, verts=verts, vec=fan_center)
         finish(coll, f"ENGINE_Turbine_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        stator_center = fan_center + Vector((0, 0.52, 0))
+        lathe(bm, ((0.0, 0.0), (0.03, 0.18), (0.08, 0.24)), Vector((0, 0, 0)), segments=40)
+        for index in range(18):
+            angle = 2 * math.pi * index / 18
+            r0, r1 = 0.27, 0.82
+            chord = Vector((0.12 * math.cos(angle + 0.42),
+                            0.04, 0.12 * math.sin(angle + 0.42)))
+            points = (
+                Vector((r0 * math.cos(angle), 0, r0 * math.sin(angle))),
+                Vector((r1 * math.cos(angle + 0.10), 0, r1 * math.sin(angle + 0.10))),
+            )
+            ring0 = [
+                bm.verts.new(points[0] - chord),
+                bm.verts.new(points[0] + chord),
+                bm.verts.new(points[0] + chord + Vector((0, 0.035, 0))),
+                bm.verts.new(points[0] - chord + Vector((0, 0.035, 0))),
+            ]
+            ring1 = [
+                bm.verts.new(points[1] - chord * 0.58),
+                bm.verts.new(points[1] + chord * 0.58),
+                bm.verts.new(points[1] + chord * 0.58 + Vector((0, 0.025, 0))),
+                bm.verts.new(points[1] - chord * 0.58 + Vector((0, 0.025, 0))),
+            ]
+            loft(bm, [ring0, ring1])
+        bmesh.ops.translate(bm, verts=bm.verts, vec=stator_center)
+        finish(coll, f"engine_stator_{number}", bm, origin=stator_center,
+               parent=nacelle, recalc=False)
 
         bm = bmesh.new()
         lathe(bm, ((0.95, 0.0), (0.70, 0.12), (0.35, 0.32), (0.0, 0.0)),
