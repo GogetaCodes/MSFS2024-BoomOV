@@ -8,19 +8,25 @@ available and clearly labelled engineering estimates where it is not.
 ## Current milestone
 
 - MSFS package definition and source layout (SimObject asset group)
-- Scripted Blender pipeline focused on completing the animated exterior first
-- Exported glTF models with Asobo model behaviors, three liveries, and lights
-- Parked cockpit/taxi-vision prototype kept outside the active production
-  sequence until the exterior gate passes
+- Exterior technical production gate completed: original 201 x 106 x 36 ft
+  airframe, curved cranked wing, animated controls, four detailed engines,
+  reversers, landing-gear assemblies, doors, lights, and effects attach points
+- Four exterior LODs with 4K albedo, comp, and normal texture sets
+- Exported glTF models with Asobo model behaviors and three liveries
+- Package Tool compilation succeeds with no reported package errors
+- Cockpit/taxi-vision prototype remains parked; cockpit production is the next
+  major modeling phase
 - Contact points, engine positions and eye point measured from the model
 - Public, estimated, and creative values kept in a machine-readable profile
-- A validator for package structure and data-provenance rules
+- Validators for package structure, data provenance, exterior completeness,
+  and gear endpoints
 - A [high-detail modeling and production scope](MODELING-SCOPE.md)
 
-The model is ready for its first in-sim test but is still a procedural first
-pass: shapes beyond the public 201 x 106 x 36 ft envelope, mechanisms, and the
-flight deck layout are estimates. It does **not** reproduce proprietary Boom
-Supersonic data.
+The exterior is complete at the project's structural, animation, PBR, LOD, and
+MSFS compilation milestone. It still requires in-simulator art-direction,
+performance, and flight testing; unresolved geometry remains an engineering
+interpretation rather than proprietary Boom Supersonic data. Future visual
+polish must not weaken the exterior-first production checks.
 
 ## Project layout
 
@@ -42,15 +48,15 @@ Scripts in `Tools/blender/` currently rebuild the exterior from code in this ord
    landing gear with actuators and doors, belly fairing, light nodes
 2. `build_animations.py` - MSFS-named NLA tracks (gear, doors, steering, tires,
    flaps, elevons, rudder, engine fans)
-3. `build_textures.py` - UVs, MSFS 2024 PBR materials, rivet/panel normal maps
-   and the `concept`, `house_white` and `midnight` liveries
+3. `build_textures.py` - UVs, 4K MSFS 2024 PBR materials, rivet/panel normal
+   maps, and the `concept`, `house_white` and `midnight` liveries
 4. `export_package.py` - exports the models with the MSFS multi-exporter, adds
    model behaviors, writes `model.cfg` and the livery texture folders
 5. `build_exterior_lods.py` - exports original decimated LOD1-LOD3 geometry and
    writes the four-level exterior model index
 
-`build_cockpit.py` is a parked interface prototype. It runs only after the
-exterior readiness audit and simulator review explicitly pass.
+`build_cockpit.py` is a parked interface prototype. The exterior readiness audit
+now passes, but cockpit production still begins only as a separately scoped phase.
 
 Run them inside the open Blender session (they save the file when done):
 
@@ -70,11 +76,17 @@ From PowerShell:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\validate-package.ps1
+python .\Scripts\audit-exterior-readiness.py
+G:\GameDev\Tools\bin\fspackagetool.exe G:\MSFS-BoomOV\BoomOvertureProject.xml `
+  -outputdir G:\MSFS-BoomOV\Packages `
+  -tempdir G:\MSFS-BoomOV\_PackageInt `
+  -rebuild -nopause
 ```
 
-Then open `BoomOvertureProject.xml` in MSFS 2024 Developer Mode (Project Editor)
-and build the `boom-overture` package. Things to verify on the first flight
-test are listed in [MODELING-SCOPE.md](MODELING-SCOPE.md#first-sim-test-checklist).
+The last command performs a non-interactive MSFS 2024 Package Tool rebuild.
+`_PackageInt\_RPTErrors.xml` must remain an empty `<RPTErrors/>` report. The
+in-simulator checks remain listed in
+[MODELING-SCOPE.md](MODELING-SCOPE.md#first-sim-test-checklist).
 
 ## Data policy
 
