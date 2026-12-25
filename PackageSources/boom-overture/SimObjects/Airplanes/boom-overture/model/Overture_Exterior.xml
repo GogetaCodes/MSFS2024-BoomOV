@@ -1,56 +1,129 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ModelInfo guid="{6bbb6938-e69f-4f98-8c21-a0984ee629d4}" version="1.1">
-	<LODS>
-		<LOD minSize="0.0" ModelFile="Overture_Exterior.gltf"/>
-	</LODS>
-	<Behaviors>
-		<Include ModelBehaviorFile="Asobo\Exterior.xml"/>
-		<Component ID="Gear">
-			<UseTemplate Name="ASOBO_GEAR_Center_Template"/>
-			<UseTemplate Name="ASOBO_GEAR_Left_Template"/>
-			<UseTemplate Name="ASOBO_GEAR_Right_Template"/>
-			<UseTemplate Name="ASOBO_GEAR_Steering_Template"/>
-			<UseTemplate Name="ASOBO_GEAR_Center_Tire_Template">
-				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GEAR_Left_Tire_Template">
-				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GEAR_Right_Tire_Template">
-				<NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
-			</UseTemplate>
-		</Component>
-		<Component ID="Handling">
-			<UseTemplate Name="ASOBO_HANDLING_Elevator_Template"/>
-			<UseTemplate Name="ASOBO_HANDLING_Aileron_Template"/>
-			<UseTemplate Name="ASOBO_HANDLING_Rudder_Template"/>
-			<UseTemplate Name="ASOBO_HANDLING_Flaps_Template"/>
-		</Component>
-		<Component ID="Engines">
-			<Component ID="ENGINE_Turbine_1" Node="ENGINE_Turbine_1">
-				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
-					<ID>1</ID>
-					<ANIM_NAME>ENGINE_Turbine_1</ANIM_NAME>
-				</UseTemplate>
-			</Component>
-			<Component ID="ENGINE_Turbine_2" Node="ENGINE_Turbine_2">
-				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
-					<ID>2</ID>
-					<ANIM_NAME>ENGINE_Turbine_2</ANIM_NAME>
-				</UseTemplate>
-			</Component>
-			<Component ID="ENGINE_Turbine_3" Node="ENGINE_Turbine_3">
-				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
-					<ID>3</ID>
-					<ANIM_NAME>ENGINE_Turbine_3</ANIM_NAME>
-				</UseTemplate>
-			</Component>
-			<Component ID="ENGINE_Turbine_4" Node="ENGINE_Turbine_4">
-				<UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
-					<ID>4</ID>
-					<ANIM_NAME>ENGINE_Turbine_4</ANIM_NAME>
-				</UseTemplate>
-			</Component>
-		</Component>
-	</Behaviors>
+  <LODS>
+    <LOD minSize="120" ModelFile="Overture_Exterior.gltf" />
+    <LOD minSize="60" ModelFile="Overture_Exterior_LOD1.gltf" />
+    <LOD minSize="25" ModelFile="Overture_Exterior_LOD2.gltf" />
+    <LOD minSize="0" ModelFile="Overture_Exterior_LOD3.gltf" />
+  </LODS>
+  <Behaviors>
+    <Include ModelBehaviorFile="Asobo\Exterior.xml" />
+    <Component ID="Gear">
+      <UseTemplate Name="ASOBO_GEAR_Center_Template" />
+      <UseTemplate Name="ASOBO_GEAR_Left_Template" />
+      <UseTemplate Name="ASOBO_GEAR_Right_Template" />
+      <UseTemplate Name="ASOBO_GEAR_Steering_Template" />
+      <UseTemplate Name="ASOBO_GEAR_Center_Tire_Template">
+        <NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GEAR_Left_Tire_Template">
+        <NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GEAR_Right_Tire_Template">
+        <NO_STILL_BLURRED_TRANSITION>True</NO_STILL_BLURRED_TRANSITION>
+      </UseTemplate>
+    </Component>
+    <Component ID="Handling">
+      <UseTemplate Name="ASOBO_HANDLING_Elevator_Template" />
+      <UseTemplate Name="ASOBO_HANDLING_Aileron_Template" />
+      <UseTemplate Name="ASOBO_HANDLING_Rudder_Template" />
+      <UseTemplate Name="ASOBO_HANDLING_Flaps_Template" />
+    </Component>
+    <Component ID="Engines">
+      <Component ID="ENGINE_Turbine_1" Node="ENGINE_Turbine_1">
+        <UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+          <ID>1</ID>
+          <ANIM_NAME>ENGINE_Turbine_1</ANIM_NAME>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Turbine_2" Node="ENGINE_Turbine_2">
+        <UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+          <ID>2</ID>
+          <ANIM_NAME>ENGINE_Turbine_2</ANIM_NAME>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Turbine_3" Node="ENGINE_Turbine_3">
+        <UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+          <ID>3</ID>
+          <ANIM_NAME>ENGINE_Turbine_3</ANIM_NAME>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Turbine_4" Node="ENGINE_Turbine_4">
+        <UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template">
+          <ID>4</ID>
+          <ANIM_NAME>ENGINE_Turbine_4</ANIM_NAME>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Reverser_1" Node="reverser_1">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>ENGINE_Reverser_1</ANIM_NAME>
+          <ANIM_CODE>(A:TURB ENG REVERSE NOZZLE PERCENT:1, percent)</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Reverser_2" Node="reverser_2">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>ENGINE_Reverser_2</ANIM_NAME>
+          <ANIM_CODE>(A:TURB ENG REVERSE NOZZLE PERCENT:2, percent)</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Reverser_3" Node="reverser_3">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>ENGINE_Reverser_3</ANIM_NAME>
+          <ANIM_CODE>(A:TURB ENG REVERSE NOZZLE PERCENT:3, percent)</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="ENGINE_Reverser_4" Node="reverser_4">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>ENGINE_Reverser_4</ANIM_NAME>
+          <ANIM_CODE>(A:TURB ENG REVERSE NOZZLE PERCENT:4, percent)</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+    </Component>
+    <Component ID="Doors">
+      <Component ID="DOOR_door_passenger_L_1" Node="door_passenger_L_1">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>DOOR_door_passenger_L_1</ANIM_NAME>
+          <ANIM_CODE>(L:OVT_DOOR_PASSENGER_L_1, number) 100 *</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="DOOR_door_passenger_L_2" Node="door_passenger_L_2">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>DOOR_door_passenger_L_2</ANIM_NAME>
+          <ANIM_CODE>(L:OVT_DOOR_PASSENGER_L_2, number) 100 *</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="DOOR_door_service_L" Node="door_service_L">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>DOOR_door_service_L</ANIM_NAME>
+          <ANIM_CODE>(L:OVT_DOOR_SERVICE_L, number) 100 *</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="DOOR_door_cargo_R_1" Node="door_cargo_R_1">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>DOOR_door_cargo_R_1</ANIM_NAME>
+          <ANIM_CODE>(L:OVT_DOOR_CARGO_R_1, number) 100 *</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+      <Component ID="DOOR_door_cargo_R_2" Node="door_cargo_R_2">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+          <ANIM_NAME>DOOR_door_cargo_R_2</ANIM_NAME>
+          <ANIM_CODE>(L:OVT_DOOR_CARGO_R_2, number) 100 *</ANIM_CODE>
+        </UseTemplate>
+      </Component>
+    </Component>
+    <Component ID="SecondarySurfaces">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>HANDLING_Spoilers</ANIM_NAME>
+        <ANIM_CODE>(A:SPOILERS HANDLE POSITION, percent)</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>HANDLING_Slat_LEFT</ANIM_NAME>
+        <ANIM_CODE>(A:TRAILING EDGE FLAPS LEFT PERCENT, percent)</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>HANDLING_Slat_RIGHT</ANIM_NAME>
+        <ANIM_CODE>(A:TRAILING EDGE FLAPS RIGHT PERCENT, percent)</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+  </Behaviors>
 </ModelInfo>
