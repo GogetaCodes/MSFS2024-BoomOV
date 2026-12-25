@@ -1,27 +1,27 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ModelInfo guid="{a3c6c6b8-f96f-44ae-bfcb-b36d961eeb49}" version="1.1">
-	<LODS>
-		<LOD minSize="0.0" ModelFile="Overture_Cockpit.gltf"/>
-	</LODS>
-	<Behaviors>
-		<Include ModelBehaviorFile="Asobo\Generic.xml"/>
-		<Component ID="Throttles">
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>LEVER_THROTTLE_1</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 0 max</ANIM_CODE>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>LEVER_THROTTLE_2</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 0 max</ANIM_CODE>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>LEVER_THROTTLE_3</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:3, percent) 0 max</ANIM_CODE>
-			</UseTemplate>
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>LEVER_THROTTLE_4</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:4, percent) 0 max</ANIM_CODE>
-			</UseTemplate>
-		</Component>
-	</Behaviors>
+  <LODS>
+    <LOD minSize="0.0" ModelFile="Overture_Cockpit.gltf" />
+  </LODS>
+  <Behaviors>
+    <Include ModelBehaviorFile="Asobo\Generic.xml" />
+    <Component ID="Throttles">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>LEVER_THROTTLE_1</ANIM_NAME>
+        <ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 0 max</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>LEVER_THROTTLE_2</ANIM_NAME>
+        <ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 0 max</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>LEVER_THROTTLE_3</ANIM_NAME>
+        <ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:3, percent) 0 max</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>LEVER_THROTTLE_4</ANIM_NAME>
+        <ANIM_CODE>(A:GENERAL ENG THROTTLE LEVER POSITION:4, percent) 0 max</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+  </Behaviors>
 </ModelInfo>

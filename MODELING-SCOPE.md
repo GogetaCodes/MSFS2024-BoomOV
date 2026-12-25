@@ -122,9 +122,9 @@ and the exterior has been visually reviewed in Blender and MSFS 2024. Prototype
 interior assets may exist for interface planning, but they are not production
 work and must not change the exterior-first milestone order.
 
-### Exterior milestone — completed
+### Exterior milestone — technical/package gate
 
-As of the current build, the exterior production gate has passed:
+As of the current build, the exterior technical/package gate has passed:
 
 - 201 x 106 x 36 ft verified airframe envelope
 - Original curved fuselage, cranked gull wing, root blend, tail, nacelles,
@@ -137,10 +137,11 @@ As of the current build, the exterior production gate has passed:
 - Exterior LOD0 through LOD3 with passing readiness audit
 - MSFS 2024 Package Tool rebuild completed with an empty `_RPTErrors.xml`
 
-This closes the exterior structural/package milestone. Cockpit, cabin,
-avionics, simulator performance, and flight-model work are separate phases.
-Art-direction polish may continue through rendered and in-simulator review,
-but it must be recorded as refinement rather than a return to blockout work.
+This closes only the exterior structural/package milestone. It does not close
+the visual-reference or art-direction gate. Cockpit, cabin, avionics, simulator
+performance, and flight-model work are active phases, and exterior proportion,
+silhouette, materials, engines, gear, and lighting remain subject to continued
+live Blender and simulator comparison.
 
 ## First sim test checklist
 

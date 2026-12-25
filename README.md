@@ -8,7 +8,7 @@ available and clearly labelled engineering estimates where it is not.
 ## Current milestone
 
 - MSFS package definition and source layout (SimObject asset group)
-- Exterior technical production gate completed: original 201 x 106 x 36 ft
+- Exterior technical/package gate reached: original 201 x 106 x 36 ft
   airframe, curved cranked wing, animated controls, four detailed engines,
   reversers, landing-gear assemblies, doors, lights, and effects attach points
 - Four exterior LODs with 4K albedo, comp, and normal texture sets
@@ -22,11 +22,11 @@ available and clearly labelled engineering estimates where it is not.
   and gear endpoints
 - A [high-detail modeling and production scope](MODELING-SCOPE.md)
 
-The exterior is complete at the project's structural, animation, PBR, LOD, and
-MSFS compilation milestone. It still requires in-simulator art-direction,
-performance, and flight testing; unresolved geometry remains an engineering
-interpretation rather than proprietary Boom Supersonic data. Future visual
-polish must not weaken the exterior-first production checks.
+The exterior has reached the project's structural, animation, PBR, LOD, and
+MSFS compilation milestone, but visual reference matching and in-simulator
+art-direction review are still active. It is not visually complete. Unresolved
+geometry remains an engineering interpretation rather than proprietary Boom
+Supersonic data, and visual iterations must continue alongside interior work.
 
 ## Project layout
 

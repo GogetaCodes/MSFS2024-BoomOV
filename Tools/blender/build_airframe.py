@@ -78,7 +78,7 @@ HTAIL_STATION_Z = 0.93
 # Engines sit in closely spaced pairs under each wing, nacelles reaching well past the trailing edge.
 NACELLE_SPAN = (0.46, 0.29)  # outboard, inboard as fraction of semispan
 NACELLE_LEN, NACELLE_R = 8.4, 0.96
-NACELLE_OVERHANG = 1.35  # metres the nacelle extends aft of the trailing edge
+NACELLE_OVERHANG = 3.0  # metres the nacelle extends aft of the trailing edge
 # Lathe profile (axial distance from inlet, radius) and the material slot of each segment:
 # 0 = outer paint, 1 = internal duct, 2 = bare metal.
 NACELLE_PROFILE = (
@@ -101,12 +101,12 @@ NOSE_WHEEL_R, NOSE_WHEEL_W = 0.50, 0.30
 NOSE_GEAR_T = 0.17
 # Main gear sits between the fuselage and the inner nacelle, folds forward, and carries a
 # four-wheel bogie (two axles, BOGIE_AXLE apart, BOGIE_TRACK between wheels on an axle).
-MAIN_GEAR_T, MAIN_GEAR_X = 0.60, 2.4
-BOGIE_AXLE, BOGIE_TRACK, BOGIE_DROP = 1.3, 0.76, 0.2
+MAIN_GEAR_T, MAIN_GEAR_X = 0.62, 2.25
+BOGIE_AXLE, BOGIE_AXLES, BOGIE_TRACK, BOGIE_DROP = 1.55, (-0.775, 0.0, 0.775), 0.78, 0.2
 # Flat-bottomed wing-body fairing enclosing the stowed bogies: superellipse cross-section.
-FAIRING_Z, FAIRING_HALF_WIDTH, FAIRING_HALF_HEIGHT, FAIRING_HALF_LENGTH = -1.3, 4.0, 1.52, 4.0
-FAIRING_EXPONENT = 6  # superellipse exponent: higher = squarer section
-FAIRING_FWD_SHIFT = 2.9  # fairing centre sits this far ahead of the gear pivot
+FAIRING_Z, FAIRING_HALF_WIDTH, FAIRING_HALF_HEIGHT, FAIRING_HALF_LENGTH = -1.3, 2.65, 1.42, 5.8
+FAIRING_EXPONENT = 2.5  # lower exponent creates an aerodynamically blended oval
+FAIRING_FWD_SHIFT = 1.5  # fairing centre blended aft of the gear pivot
 
 
 # --- Shape functions ----------------------------------------------------------
@@ -202,6 +202,16 @@ def finish(coll, name, bm, origin=None, matrix=None, parent=None, recalc=True):
         obj.parent = parent
         obj.matrix_world = matrix
     obj["rest_quat"] = list(obj.matrix_basis.to_quaternion())
+    return obj
+
+
+def subdivide_smooth(obj, levels=1, render_levels=None):
+    modifier = obj.modifiers.new(name="OVT_Subdivision", type="SUBSURF")
+    modifier.subdivision_type = "CATMULL_CLARK"
+    modifier.levels = levels
+    modifier.render_levels = levels if render_levels is None else render_levels
+    modifier.show_only_control_edges = True
+    obj.data.shade_smooth()
     return obj
 
 
@@ -473,7 +483,8 @@ def build_wing(coll, side, label):
             section.append(bm.verts.new((x, le + chord * u, z + camber - thickness)))
         sections.append(section)
     loft(bm, sections)
-    finish(coll, f"wing_{label}", bm)
+    wing = finish(coll, f"wing_{label}", bm)
+    subdivide_smooth(wing, 2, 3)
 
     for name, f0, f1 in SURFACES:
         bm = bmesh.new()
@@ -490,7 +501,11 @@ def build_wing(coll, side, label):
         loft(bm, sections)
         # Hinge axis always points to +X, so a positive rotation raises the trailing edge on both wings.
         axis = (hinge_points[1] - hinge_points[0]) * side
-        finish(coll, f"{name}_{label}", bm, matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis))
+        surface = finish(
+            coll, f"{name}_{label}", bm,
+            matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis)
+        )
+        subdivide_smooth(surface, 1, 2)
 
     fillet = bmesh.new()
     fillet_sections = []
@@ -506,7 +521,8 @@ def build_wing(coll, side, label):
             fillet.verts.new((x, le + 0.48 * (te - le), z - 0.04)),
         ])
     loft(fillet, fillet_sections)
-    finish(coll, f"wing_root_fillet_{label}", fillet)
+    wing_fillet = finish(coll, f"wing_root_fillet_{label}", fillet)
+    subdivide_smooth(wing_fillet, 2, 3)
 
 
 def build_secondary_wing_surfaces(coll, side, label):
@@ -566,9 +582,14 @@ def build_fin(coll, ground_z):
         hinge_points.append(Vector((0, hinge, z)))
     loft(fin_bm, fin_sections)
     loft(rudder_bm, rudder_sections)
-    finish(coll, "fin", fin_bm)
+    fin = finish(coll, "fin", fin_bm)
+    subdivide_smooth(fin, 2, 3)
     axis = hinge_points[1] - hinge_points[0]
-    finish(coll, "rudder", rudder_bm, matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis))
+    rudder = finish(
+        coll, "rudder", rudder_bm,
+        matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis)
+    )
+    subdivide_smooth(rudder, 2, 3)
     return z_tip
 
 
@@ -593,7 +614,8 @@ def build_htail(coll):
                 )
             ])
         loft(bm, sections)
-        finish(coll, f"htail_{label}", bm)
+        htail = finish(coll, f"htail_{label}", bm)
+        subdivide_smooth(htail, 2, 3)
 
 
 def build_fuselage_doors(coll):
@@ -640,12 +662,17 @@ def build_engines(coll):
     for number, (side, f) in enumerate(placements, start=1):
         _, te, th = wing_section(f)
         wz = wing_z(f)
-        front = Vector((side * f * HALF, te + NACELLE_OVERHANG - NACELLE_LEN, wz - th - NACELLE_R * 0.9))
+        front = Vector((
+            side * f * HALF,
+            te + NACELLE_OVERHANG - NACELLE_LEN,
+            wz - th - NACELLE_R * 1.8,
+        ))
         lowest = min(lowest, front.z - NACELLE_R)
 
         bm = bmesh.new()
         lathe(bm, NACELLE_PROFILE, front, segments=64, slots=NACELLE_SEGMENT_SLOTS)
         nacelle = finish(coll, f"nacelle_{number}", bm, origin=front, recalc=False)
+        subdivide_smooth(nacelle, 1, 2)
 
         bm = bmesh.new()
         lathe(bm, ((0.0, 0.81), (0.05, 0.86), (0.28, 0.78), (0.30, 0.72)), front, segments=48)
@@ -690,7 +717,8 @@ def build_engines(coll):
                 pylon.verts.new((front.x + half_width, y, lower)),
             ])
         loft(pylon, pylon_sections)
-        finish(coll, f"pylon_{number}", pylon, origin=front)
+        pylon_obj = finish(coll, f"pylon_{number}", pylon, origin=front)
+        subdivide_smooth(pylon_obj, 2, 3)
 
         fan_center = front + Vector((0, FAN_STATION, 0))
         bm = bmesh.new()
@@ -806,8 +834,12 @@ def build_engines(coll):
             (reverser_end, 0.84), (reverser_end - 0.05, 0.79),
             (reverser_start, 0.84), (reverser_start, 0.97),
         ), front, segments=64)
-        finish(coll, f"reverser_{number}", bm, origin=front + Vector((0, reverser_start, 0)),
-               parent=nacelle, recalc=False)
+        reverser = finish(
+            coll, f"reverser_{number}", bm,
+            origin=front + Vector((0, reverser_start, 0)),
+            parent=nacelle, recalc=False
+        )
+        subdivide_smooth(reverser, 1, 2)
 
         bm = bmesh.new()
         cascade_center = front + Vector((0, (reverser_start + reverser_end) * 0.5, 0))
@@ -1001,7 +1033,7 @@ def build_nose_gear(coll, ground_z):
 
 
 def build_main_gear(coll, ground_z, side, label):
-    """Forward-folding main gear with a four-wheel bogie that levels itself as the leg stows."""
+    """Forward-folding main gear with a six-wheel, three-axle bogie."""
     x = side * MAIN_GEAR_X
     y = station_y(MAIN_GEAR_T)
     f = MAIN_GEAR_X / HALF
@@ -1011,7 +1043,9 @@ def build_main_gear(coll, ground_z, side, label):
     bogie_z = axle_z + BOGIE_DROP
 
     bm = bmesh.new()
-    add_cylinder(bm, pivot, (x, y, bogie_z), 0.18)
+    oleo_top = Vector((x, y, bogie_z + 1.05))
+    add_cylinder(bm, pivot, oleo_top, 0.20)
+    add_cylinder(bm, oleo_top, (x, y, bogie_z), 0.115)
     add_cylinder(bm, (x - 0.45, y, pivot.z), (x + 0.45, y, pivot.z), 0.10)  # trunnion across the fold axis
     add_cylinder(bm, (x, y, pivot.z - 1.0), (x - side * 0.9, y, pivot.z), 0.07)  # side brace (stays in the fold plane)
     strut = finish(coll, f"gear_main_{label}", bm, origin=pivot)
@@ -1032,7 +1066,7 @@ def build_main_gear(coll, ground_z, side, label):
     bm = bmesh.new()
     half = BOGIE_AXLE / 2
     add_cylinder(bm, (x, y - half - 0.2, axle_z), (x, y + half + 0.2, axle_z), 0.12)  # bogie beam
-    for dy in (-half, half):
+    for dy in BOGIE_AXLES:
         add_cylinder(bm, (x - BOGIE_TRACK / 2 - 0.1, y + dy, axle_z), (x + BOGIE_TRACK / 2 + 0.1, y + dy, axle_z), 0.07)
     add_box(bm, (x, y - half + 0.15, axle_z + 0.35), (0.05, 0.25, 0.5))  # pitch trimmer link
     bogie = finish(coll, f"gear_main_{label}_bogie", bm, origin=(x, y, bogie_z), parent=strut)
@@ -1052,26 +1086,26 @@ def build_main_gear(coll, ground_z, side, label):
         Vector((x + side * 0.08, y + half, axle_z + 0.25)),
     ), 0.025, bogie)
     wheel_number = 1
-    for dy in (-half, half):
+    for dy in BOGIE_AXLES:
         for dx in (-BOGIE_TRACK / 2, BOGIE_TRACK / 2):
             wheel(coll, f"gear_main_{label}_wheel_{wheel_number}", (x + dx, y + dy, axle_z), WHEEL_R, WHEEL_W, bogie)
             wheel_number += 1
 
     # Bay door on the fairing floor over the stowed bogie, hinged at its outboard edge.
     door_z = FAIRING_Z - FAIRING_HALF_HEIGHT - 0.02
-    door(coll, f"gear_main_{label}_door", (side * 3.2, y - 3.05, door_z),
-         (side * 1.6, side * 3.2), (y - 4.9, y - 1.2), door_z)
+    door(coll, f"gear_main_{label}_door", (side * 2.65, y - 3.3, door_z),
+         (side * 1.55, side * 2.65), (y - 5.0, y - 1.6), door_z)
 
 
 def build_belly_fairing(coll, segments=32, rings=24):
-    """Flat-bottomed wing-body fairing (superellipse section) that swallows the stowed bogies."""
+    """Long blended wing-body fairing; no separate circular belly pod."""
     bm = bmesh.new()
     cy = station_y(MAIN_GEAR_T) - FAIRING_FWD_SHIFT
     angles = [2 * math.pi * k / segments for k in range(segments)]
     grid = []
     for i in range(rings + 1):
         v = -1 + 2 * i / rings  # -1 at the front tip, +1 at the rear tip
-        scale = max(1 - v * v, 0.0) ** 0.5
+        scale = max(1 - abs(v) ** 1.25, 0.0) ** 0.72
         y = cy + v * FAIRING_HALF_LENGTH
         if scale < 1e-4:
             grid.append([bm.verts.new((0, y, FAIRING_Z))])
