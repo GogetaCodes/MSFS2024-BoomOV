@@ -28,7 +28,11 @@ def gear_parts(coll, side):
             obj.name == root
             or obj.name.startswith(root + "_bogie")
             or obj.name.startswith(root + "_actuator")
-            or (obj.name.startswith(root + "_wheel_") and not obj.name.endswith("_hub"))
+            or obj.name.startswith(root + "_torque_link")
+            or obj.name.startswith(root + "_bogie_pitch_link")
+            or (obj.name.startswith(root + "_wheel_") and not obj.name.endswith(
+                ("_hub", "_tread", "_brake")
+            ))
         )
     ]
 
@@ -53,14 +57,16 @@ def main():
 
     scene.frame_set(100)
     nose = minimum_z(
-        [obj for obj in coll.all_objects if obj.name.startswith("gear_nose_wheel_") and obj.type == "MESH" and not obj.name.endswith("_hub")]
+        [obj for obj in coll.all_objects if obj.name.startswith("gear_nose_wheel_")
+         and obj.type == "MESH" and not obj.name.endswith(("_hub", "_tread", "_brake"))]
     )
     print(f"GEAR_VERIFY frame=100 nose_min_z={nose:.4f}")
     for side in ("L", "R"):
         wheels = [
             obj
             for obj in coll.all_objects
-            if obj.name.startswith(f"gear_main_{side}_wheel_") and obj.type == "MESH" and not obj.name.endswith("_hub")
+            if obj.name.startswith(f"gear_main_{side}_wheel_") and obj.type == "MESH"
+            and not obj.name.endswith(("_hub", "_tread", "_brake"))
         ]
         value = minimum_z(wheels)
         print(f"GEAR_VERIFY frame=100 side={side} wheel_min_z={value:.4f} delta={value - nose:.4f}")

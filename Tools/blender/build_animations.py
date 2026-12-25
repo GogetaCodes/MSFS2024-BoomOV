@@ -135,11 +135,11 @@ def main():
         keys(o[f"gear_main_{side}_door"], track, y, door_cycle(-sign * DOOR_OPEN))
 
     for name, obj in o.items():
-        if name.startswith("gear_nose_wheel_") and not name.endswith("_hub"):
+        if name.startswith("gear_nose_wheel_") and not name.endswith(("_hub", "_tread", "_brake")):
             spin(obj, "GEAR_Center_Tire", x)
-        elif name.startswith("gear_main_L_wheel_") and not name.endswith("_hub"):
+        elif name.startswith("gear_main_L_wheel_") and not name.endswith(("_hub", "_tread", "_brake")):
             spin(obj, "GEAR_Left_Tire", x)
-        elif name.startswith("gear_main_R_wheel_") and not name.endswith("_hub"):
+        elif name.startswith("gear_main_R_wheel_") and not name.endswith(("_hub", "_tread", "_brake")):
             spin(obj, "GEAR_Right_Tire", x)
         elif name.startswith("ENGINE_Turbine_"):
             spin(obj, name, y)

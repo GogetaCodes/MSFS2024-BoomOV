@@ -44,7 +44,8 @@ NODE_GROUPS = {
         f"{prefix}_{number}" for number in range(1, 5)
         for prefix in (
             "engine_intake_lip", "engine_spinner", "engine_reverser_cascade",
-            "engine_bypass_exit", "engine_stator",
+            "engine_bypass_exit", "engine_stator", "engine_acoustic_liner",
+            "engine_fan_case", "engine_spinner_rings",
         )
     ],
     "gear detail": [

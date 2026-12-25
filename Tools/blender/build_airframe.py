@@ -625,6 +625,29 @@ def build_engines(coll):
         lathe(bm, ((0.0, 0.81), (0.05, 0.86), (0.28, 0.78), (0.30, 0.72)), front, segments=48)
         finish(coll, f"engine_intake_lip_{number}", bm, origin=front, parent=nacelle, recalc=False)
 
+        bm = bmesh.new()
+        lathe(bm, (
+            (0.08, 0.80), (0.22, 0.76), (0.55, 0.73),
+            (0.95, 0.68), (FAN_STATION - 0.10, 0.62),
+        ), front, segments=96)
+        finish(coll, f"engine_acoustic_liner_{number}", bm, origin=front,
+               parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        for index in range(48):
+            angle = 2 * math.pi * index / 48
+            centre = front + Vector((
+                math.cos(angle) * 0.755,
+                0.46,
+                math.sin(angle) * 0.755,
+            ))
+            seam = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+            bmesh.ops.scale(bm, verts=seam, vec=(0.005, 0.64, 0.012))
+            bmesh.ops.rotate(bm, verts=seam, matrix=Matrix.Rotation(angle, 3, "Y"))
+            bmesh.ops.translate(bm, verts=seam, vec=centre)
+        finish(coll, f"engine_liner_panel_seams_{number}", bm, origin=front,
+               parent=nacelle)
+
         # Pylon runs from behind the inlet to the trailing edge, top buried in the wing.
         pylon_from, pylon_to = 2.0, NACELLE_LEN - NACELLE_OVERHANG
         pylon = bmesh.new()
@@ -645,12 +668,15 @@ def build_engines(coll):
 
         fan_center = front + Vector((0, FAN_STATION, 0))
         bm = bmesh.new()
-        lathe(bm, ((-0.67, 0.0), (-0.42, 0.20), (0.0, 0.32)), fan_center, segments=24)
+        lathe(bm, (
+            (-0.30, 0.0), (-0.24, 0.10), (-0.12, 0.22),
+            (0.0, 0.30), (0.08, 0.32), (0.16, 0.28),
+        ), fan_center, segments=64)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         for i in range(FAN_BLADES):
             blade = []
-            radial_stations = (0.28, 0.36, 0.50, 0.66, 0.78, 0.86, 0.91)
-            for index, r in enumerate(radial_stations):
+            radial_stations = tuple(0.28 + 0.63 * step / 17 for step in range(18))
+            for r in radial_stations:
                 u = (r - radial_stations[0]) / (radial_stations[-1] - radial_stations[0])
                 twist = math.radians(12 + 43 * u)
                 sweep = 0.13 * u ** 1.25
@@ -672,8 +698,29 @@ def build_engines(coll):
             loft(bm, blade)
             verts = [v for ring in blade for v in ring]
             bmesh.ops.rotate(bm, verts=verts, matrix=Matrix.Rotation(2 * math.pi * i / FAN_BLADES, 3, "Y"))
+            root = bmesh.ops.create_cone(
+                bm, cap_ends=True, segments=18, radius1=0.023, radius2=0.020,
+                depth=0.12
+            )["verts"]
+            bmesh.ops.rotate(
+                bm, verts=root, matrix=Matrix.Rotation(math.pi / 2, 3, "X")
+            )
+            bmesh.ops.translate(bm, verts=root, vec=(0.0, 0.018, 0.285))
+            bmesh.ops.rotate(
+                bm, verts=root, matrix=Matrix.Rotation(2 * math.pi * i / FAN_BLADES, 3, "Y")
+            )
             bmesh.ops.translate(bm, verts=verts, vec=fan_center)
+            bmesh.ops.translate(bm, verts=root, vec=fan_center)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         finish(coll, f"ENGINE_Turbine_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        lathe(bm, (
+            (-0.12, 0.87), (-0.04, 0.92), (0.03, 0.94),
+            (0.10, 0.91), (0.12, 0.84), (0.04, 0.80),
+        ), fan_center, segments=96)
+        finish(coll, f"engine_fan_case_{number}", bm, origin=fan_center,
+               parent=nacelle, recalc=False)
 
         bm = bmesh.new()
         stator_center = fan_center + Vector((0, 0.52, 0))
@@ -705,9 +752,20 @@ def build_engines(coll):
                parent=nacelle, recalc=False)
 
         bm = bmesh.new()
-        lathe(bm, ((0.95, 0.0), (0.70, 0.12), (0.35, 0.32), (0.0, 0.0)),
-              fan_center, segments=32)
+        lathe(bm, (
+            (0.95, 0.0), (0.82, 0.08), (0.68, 0.16),
+            (0.50, 0.25), (0.30, 0.31), (0.14, 0.29), (0.0, 0.0),
+        ), fan_center, segments=96)
         finish(coll, f"engine_spinner_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        lathe(bm, (
+            (0.18, 0.285), (0.20, 0.30), (0.22, 0.285),
+            (0.34, 0.305), (0.36, 0.32), (0.38, 0.305),
+            (0.52, 0.238), (0.54, 0.25), (0.56, 0.238),
+        ), fan_center, segments=96)
+        finish(coll, f"engine_spinner_rings_{number}", bm, origin=fan_center,
+               parent=nacelle, recalc=False)
 
         bm = bmesh.new()
         lathe(bm, EXHAUST_CONE, front, segments=48)
@@ -780,6 +838,21 @@ def hose(coll, name, points, radius_value, parent):
     return finish(coll, name, bm, origin=points[0], parent=parent)
 
 
+def linkage(coll, name, points, radius_value, parent):
+    bm = bmesh.new()
+    for start, end in zip(points, points[1:]):
+        add_cylinder(bm, start, end, radius_value, 14)
+    for point in points:
+        add_cylinder(
+            bm,
+            point - Vector((0.05, 0, 0)),
+            point + Vector((0.05, 0, 0)),
+            radius_value * 1.65,
+            18,
+        )
+    return finish(coll, name, bm, origin=points[0], parent=parent)
+
+
 def wheel(coll, name, center, r, width, parent):
     c = Vector(center)
     bm = bmesh.new()
@@ -808,6 +881,21 @@ def wheel(coll, name, center, r, width, parent):
                 current[next_section],
             ))
     tire = finish(coll, name, bm, origin=c, parent=parent)
+    bm = bmesh.new()
+    for index in range(36):
+        angle = 2 * math.pi * index / 36
+        tread_center = c + Vector((
+            0,
+            (r + 0.004) * math.cos(angle),
+            (r + 0.004) * math.sin(angle),
+        ))
+        block = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+        bmesh.ops.scale(bm, verts=block, vec=(width * 0.54, 0.055, 0.012))
+        bmesh.ops.rotate(
+            bm, verts=block, matrix=Matrix.Rotation(angle - math.pi / 2, 3, "X")
+        )
+        bmesh.ops.translate(bm, verts=block, vec=tread_center)
+    finish(coll, f"{name}_tread", bm, origin=c, parent=tire)
     bm = bmesh.new()
     half = Vector((width / 2, 0, 0))
     rim = Vector((width / 2 + 0.01, 0, 0))
@@ -867,6 +955,16 @@ def build_nose_gear(coll, ground_z):
     add_cylinder(bm, (-0.42, y, axle_z), (0.42, y, axle_z), 0.06)
     add_box(bm, (0, y - 0.18, joint_z - 0.35), (0.06, 0.3, 0.5))  # torque link
     steer = finish(coll, "gear_nose_steer", bm, origin=(0, y, joint_z), parent=strut)
+    linkage(coll, "gear_nose_torque_link_upper", (
+        Vector((0.04, y - 0.16, joint_z - 0.18)),
+        Vector((0.04, y - 0.08, joint_z - 0.50)),
+        Vector((0.04, y + 0.05, joint_z - 0.82)),
+    ), 0.025, steer)
+    linkage(coll, "gear_nose_torque_link_lower", (
+        Vector((-0.04, y - 0.05, joint_z - 0.82)),
+        Vector((-0.04, y + 0.11, joint_z - 0.64)),
+        Vector((-0.04, y + 0.12, axle_z + 0.12)),
+    ), 0.025, steer)
     for side, label in ((+1, "L"), (-1, "R")):
         wheel(coll, f"gear_nose_wheel_{label}", (side * 0.3, y, axle_z), NOSE_WHEEL_R, NOSE_WHEEL_W, steer)
 
@@ -912,6 +1010,21 @@ def build_main_gear(coll, ground_z, side, label):
         add_cylinder(bm, (x - BOGIE_TRACK / 2 - 0.1, y + dy, axle_z), (x + BOGIE_TRACK / 2 + 0.1, y + dy, axle_z), 0.07)
     add_box(bm, (x, y - half + 0.15, axle_z + 0.35), (0.05, 0.25, 0.5))  # pitch trimmer link
     bogie = finish(coll, f"gear_main_{label}_bogie", bm, origin=(x, y, bogie_z), parent=strut)
+    linkage(coll, f"gear_main_{label}_torque_link_upper", (
+        Vector((x + side * 0.12, y - 0.08, pivot.z - 0.35)),
+        Vector((x + side * 0.18, y - 0.02, pivot.z - 1.0)),
+        Vector((x + side * 0.16, y + 0.08, bogie_z + 0.35)),
+    ), 0.035, bogie)
+    linkage(coll, f"gear_main_{label}_torque_link_lower", (
+        Vector((x - side * 0.12, y + 0.02, bogie_z + 0.35)),
+        Vector((x - side * 0.18, y + 0.10, axle_z + 0.48)),
+        Vector((x - side * 0.16, y + 0.14, axle_z + 0.08)),
+    ), 0.035, bogie)
+    linkage(coll, f"gear_main_{label}_bogie_pitch_link", (
+        Vector((x + side * 0.08, y - half, axle_z + 0.25)),
+        Vector((x + side * 0.30, y, axle_z + 0.38)),
+        Vector((x + side * 0.08, y + half, axle_z + 0.25)),
+    ), 0.025, bogie)
     wheel_number = 1
     for dy in (-half, half):
         for dx in (-BOGIE_TRACK / 2, BOGIE_TRACK / 2):

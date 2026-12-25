@@ -381,7 +381,11 @@ def main():
     nacelle = material("OVT_Nacelle", maps=solid_set("OVT_NACELLE", "nacelle", 0.35))
     internal = material("OVT_EngineInternal", color=(0.12, 0.12, 0.13), metallic=0.6, rough=0.5)
     engine_metal = material("OVT_EngineMetal", color=(0.62, 0.63, 0.65), metallic=1.0, rough=0.3)
-    fan = material("OVT_Fan", color=(0.35, 0.36, 0.38), metallic=1.0, rough=0.35)
+    fan = material("OVT_FanBlade", color=(0.14, 0.15, 0.16), metallic=0.95, rough=0.24)
+    fan_edge = material("OVT_FanEdge", color=(0.72, 0.74, 0.76), metallic=1.0, rough=0.16)
+    stator = material("OVT_Stator", color=(0.42, 0.44, 0.46), metallic=0.98, rough=0.28)
+    acoustic = material("OVT_AcousticLiner", color=(0.08, 0.085, 0.09), metallic=0.45, rough=0.62)
+    fan_case = material("OVT_FanCase", color=(0.18, 0.19, 0.20), metallic=0.9, rough=0.30)
     gear_metal = material("OVT_GearMetal", color=(0.55, 0.56, 0.58), metallic=1.0, rough=0.4)
     chrome = material("OVT_Chrome", color=(0.9, 0.9, 0.92), metallic=1.0, rough=0.08)
     tire = material("OVT_Tire", color=(0.03, 0.03, 0.03), metallic=0.0, rough=0.85, kind="msfs_tire")
@@ -445,8 +449,14 @@ def main():
             assign(obj, nose_metal)
         elif name == "nose_radome_seam":
             assign(obj, seam)
-        elif name.startswith(("ENGINE_Turbine_", "engine_spinner_", "engine_stator_")):
+        elif name.startswith("ENGINE_Turbine_"):
             assign(obj, fan)
+        elif name.startswith("engine_stator_"):
+            assign(obj, stator)
+        elif name.startswith(("engine_spinner_", "engine_spinner_rings_", "engine_fan_case_")):
+            assign(obj, fan_case, fan_edge)
+        elif name.startswith(("engine_acoustic_liner_", "engine_liner_panel_seams_")):
+            assign(obj, acoustic)
         elif name.startswith((
             "exhaust_cone_", "reverser_", "engine_intake_lip_",
             "engine_reverser_cascade_", "engine_bypass_exit_",
