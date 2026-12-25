@@ -45,12 +45,14 @@ FUSELAGE_RADIUS = (
 )
 WING_Z = -0.5 * R
 WING_LE = [
-    (0.0, 0.55), (0.10, 0.55), (0.18, 0.52), (0.28, 0.49),
-    (0.45, 0.59), (0.72, 0.70), (1.0, 0.77),
+    (0.0, 0.61), (0.06, 0.60), (0.13, 0.55), (0.21, 0.49),
+    (0.28, 0.49), (0.34, 0.53), (0.45, 0.59), (0.72, 0.70),
+    (0.90, 0.755), (1.0, 0.77),
 ]
 WING_TE = [
-    (0.0, 0.91), (0.16, 0.91), (0.30, 0.90), (0.52, 0.88), (0.76, 0.86),
-    (1.0, 0.83),
+    (0.0, 0.80), (0.08, 0.85), (0.16, 0.90), (0.28, 0.91),
+    (0.40, 0.90), (0.56, 0.88), (0.76, 0.855), (0.92, 0.835),
+    (1.0, 0.82),
 ]
 WING_THICKNESS = 0.055  # maximum half-thickness/chord, with a smooth airfoil section
 HINGE_FROM_TE = 1.35  # metres
@@ -59,7 +61,10 @@ HINGE_FROM_TE = 1.35  # metres
 GULL_F, GULL_DROP, TIP_DROP = 0.24, 0.62, 0.82  # kink (fraction of semispan), drop at kink and tip (m)
 # Trailing-edge surfaces per side, as fractions of semispan. Gaps sit over the nacelles.
 SURFACES = (("flap", 0.0, 0.25), ("elevon_in", 0.27, 0.43), ("elevon_out", 0.45, 1.0))
-WING_STATIONS = tuple(i / 20 for i in range(21))
+WING_STATIONS = (
+    0.0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.22, 0.25, 0.28,
+    0.32, 0.36, 0.42, 0.50, 0.60, 0.70, 0.80, 0.88, 0.94, 0.98, 1.0,
+)
 
 FIN_ROOT = (0.76, 0.99, 0.175)  # LE station, TE station, half thickness
 FIN_TIP = (0.94, 1.0, 0.06)
@@ -67,8 +72,8 @@ FIN_HINGE = 0.78  # fraction of fin chord
 # Small horizontal stabilizer at the base of the fin (refined 2022 Overture).
 HTAIL_ROOT = (0.86, 0.99)  # LE, TE stations at the fuselage side
 HTAIL_TIP = (0.955, 0.995)
-HTAIL_SEMISPAN = 5.0  # metres from the centreline
-HTAIL_STATION_Z = 0.93  # station whose fuselage centreline sets the stabilizer height
+HTAIL_SEMISPAN = 1.25  # metres; compact fin-root fairing, not a stabilizer plane
+HTAIL_STATION_Z = 0.93
 
 # Engines sit in closely spaced pairs under each wing, nacelles reaching well past the trailing edge.
 NACELLE_SPAN = (0.46, 0.29)  # outboard, inboard as fraction of semispan
@@ -487,6 +492,22 @@ def build_wing(coll, side, label):
         axis = (hinge_points[1] - hinge_points[0]) * side
         finish(coll, f"{name}_{label}", bm, matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis))
 
+    fillet = bmesh.new()
+    fillet_sections = []
+    for i in range(9):
+        f = 0.025 + 0.17 * i / 8
+        x = side * f * HALF
+        z = wing_z(f)
+        le, te, _ = wing_section(f)
+        fillet_sections.append([
+            fillet.verts.new((x, le + 0.10 * (te - le), z + 0.10)),
+            fillet.verts.new((x, le + 0.45 * (te - le), z + 0.22)),
+            fillet.verts.new((x, le + 0.82 * (te - le), z + 0.10)),
+            fillet.verts.new((x, le + 0.48 * (te - le), z - 0.04)),
+        ])
+    loft(fillet, fillet_sections)
+    finish(coll, f"wing_root_fillet_{label}", fillet)
+
 
 def build_secondary_wing_surfaces(coll, side, label):
     f0, f1 = 0.28, 0.92
@@ -552,19 +573,24 @@ def build_fin(coll, ground_z):
 
 
 def build_htail(coll):
-    """Fixed horizontal stabilizers at the base of the fin, root buried in the tail cone."""
+    """Compact blended fin-root fairings, subordinate to the single vertical tail."""
     z = center_z(HTAIL_STATION_Z)
-    root_x = radius(HTAIL_STATION_Z) * 0.5
+    root_x = radius(HTAIL_STATION_Z) * 0.45
     for side, label in ((+1, "L"), (-1, "R")):
         bm = bmesh.new()
         sections = []
         for x, (le_t, te_t) in ((root_x, HTAIL_ROOT), (HTAIL_SEMISPAN, HTAIL_TIP)):
             le, te = station_y(le_t), station_y(te_t)
-            mid = le + 0.45 * (te - le)
-            th = (te - le) * 0.02
+            mid = le + 0.35 * (te - le)
+            thickness = (te - le) * 0.008
             sections.append([
                 bm.verts.new(v)
-                for v in ((side * x, le, z), (side * x, mid, z + th), (side * x, te, z), (side * x, mid, z - th))
+                for v in (
+                    (side * x, le, z - thickness),
+                    (side * x, mid, z + thickness),
+                    (side * x, te, z),
+                    (side * x, mid, z - thickness * 1.5),
+                )
             ])
         loft(bm, sections)
         finish(coll, f"htail_{label}", bm)

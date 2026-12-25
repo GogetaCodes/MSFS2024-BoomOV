@@ -417,7 +417,10 @@ def main():
     )
 
     wing_parts = [o for n, o in objects.items()
-                  if n.startswith(("wing_", "flap_", "elevon_", "spoiler_", "slat_"))]
+                  if n.startswith((
+                      "wing_", "wing_root_fillet_", "flap_", "elevon_",
+                      "spoiler_", "slat_",
+                  ))]
     for obj in wing_parts:
         assign_uvs(obj, wing_uv)
     fin_parts = [objects["fin"], objects["rudder"]]
