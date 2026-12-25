@@ -44,7 +44,7 @@ LIVERIES = {
 FUSELAGE_SECTIONS = ((0.0, 1 / 3), (1 / 3, 2 / 3), (2 / 3, 1.0))
 FUSELAGE_SIZE = (4096, 2048)  # U along the section length, V around the circumference
 WING_SIZE = 4096
-FIN_SIZE = 2048
+FIN_SIZE = 4096
 WING_T0, WING_T1 = 0.38, 0.90  # station range mapped to wing V
 FIN_T0, FIN_T1 = 0.74, 1.01  # station range mapped to fin U
 
@@ -378,9 +378,9 @@ def main():
     wing = material("OVT_Wing", maps=texture_set(root, "OVT_WING", wing_layers(), wing_albedo))
     fin = material("OVT_Fin", maps=texture_set(root, "OVT_FIN", fin_layers(), fin_albedo))
 
-    def solid_set(prefix, key, rough):
-        return texture_set(root, prefix, ({}, solid_comp(rough), flat_normal()),
-                           lambda _m, livery: solid(livery[key]))
+    def solid_set(prefix, key, rough, size=4096):
+        return texture_set(root, prefix, ({}, solid_comp(rough, size), flat_normal(size)),
+                           lambda _m, livery: solid(livery[key], size))
 
     belly = material("OVT_Belly", maps=solid_set("OVT_BELLY", "belly", 0.35))
     nacelle = material("OVT_Nacelle", maps=solid_set("OVT_NACELLE", "nacelle", 0.35))
@@ -417,7 +417,8 @@ def main():
         rough=0.55,
     )
 
-    wing_parts = [o for n, o in objects.items() if n.startswith(("wing_", "flap_", "elevon_"))]
+    wing_parts = [o for n, o in objects.items()
+                  if n.startswith(("wing_", "flap_", "elevon_", "spoiler_", "slat_"))]
     for obj in wing_parts:
         assign_uvs(obj, wing_uv)
     fin_parts = [objects["fin"], objects["rudder"]]
@@ -445,17 +446,25 @@ def main():
         elif name.startswith(("WINDSHIELD_FRAME_", "WINDSHIELD_MULLION_")):
             flat_uvs(obj)
             assign(obj, windshield_frame)
-        elif name.startswith(("pitot_", "aoa_vane_")):
+        elif name.startswith(("pitot_", "aoa_vane_", "probe_tat_", "antenna_")):
             assign(obj, nose_metal)
         elif name == "nose_radome_seam":
             assign(obj, seam)
-        elif name.startswith("ENGINE_Turbine_"):
+        elif name.startswith(("ENGINE_Turbine_", "engine_spinner_")):
             assign(obj, fan)
-        elif name.startswith("exhaust_cone_"):
+        elif name.startswith((
+            "exhaust_cone_", "reverser_", "engine_intake_lip_",
+            "engine_reverser_cascade_", "engine_bypass_exit_",
+        )):
             assign(obj, engine_metal)
         elif name == "belly_fairing" or "_door" in name:
             flat_uvs(obj)
             assign(obj, belly)
+        elif name.startswith("door_"):
+            flat_uvs(obj)
+            assign(obj, belly)
+        elif "_wheel_" in name and name.endswith("_brake"):
+            assign(obj, engine_metal)
         elif "_wheel_" in name and not name.endswith("_hub"):
             assign(obj, tire)
         elif name.endswith("_rod"):

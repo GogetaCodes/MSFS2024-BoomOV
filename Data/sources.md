@@ -45,6 +45,22 @@ FlyByWire A380 quality is a benchmark for depth, consistency, usability, and
 MSFS integration. Its models, textures, systems code, and other package assets
 must not be copied or redistributed into this project.
 
+Third-party MSFS packages may be inspected as private technical and visual
+references. This does not grant permission to redistribute or derive distributed
+assets from them. Keep those packages outside the repository, rebuild geometry,
+textures, sounds, avionics, and systems independently, and retain only
+non-asset audit metrics such as object counts, dimensions, feature categories,
+and animation coverage. Direct asset reuse requires separate written permission
+recorded in `THIRD_PARTY_NOTICES.md` before it enters this repository.
+
+The `Scripts\audit-reference-models.py` tool implements that clean-room audit:
+
+```powershell
+python .\Scripts\audit-reference-models.py `
+  --reference "C:\path\to\external-aircraft-package" `
+  --output ".\reference-audit.json"
+```
+
 ## Change process
 
 1. Add or update the canonical value in `aircraft-profile.json`.

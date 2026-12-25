@@ -394,6 +394,32 @@ def build_nose_details(coll):
         finish(coll, f"aoa_vane_{label}", bm, origin=vane_base)
 
 
+def build_external_details(coll):
+    """Original projected antenna, temperature-probe and static-port geometry."""
+    stations = (
+        ("antenna_vhf_1", 0.34, 0.0, 0.0),
+        ("antenna_vhf_2", 0.64, 0.0, 0.0),
+        ("antenna_satcom", 0.51, 0.0, 0.0),
+    )
+    for name, station, x, radial in stations:
+        y = station_y(station)
+        z = center_z(station) + radius(station) + (0.08 if "satcom" in name else 0.03)
+        bm = bmesh.new()
+        if "satcom" in name:
+            add_box(bm, (x, y, z), (0.55, 0.75, 0.18))
+        else:
+            add_box(bm, (x, y, z), (0.04, 0.65, 0.32))
+        finish(coll, name, bm, origin=(x, y, z))
+
+    for side, label in ((+1, "L"), (-1, "R")):
+        station = 0.23
+        base = Vector((side * radius(station) * 0.84, station_y(station),
+                       center_z(station) + radius(station) * 0.18))
+        bm = bmesh.new()
+        add_cylinder(bm, base, base + Vector((side * 0.5, -0.12, 0.0)), 0.025, 12)
+        finish(coll, f"probe_tat_{label}", bm, origin=base)
+
+
 def build_wing(coll, side, label):
     bm = bmesh.new()
     sections = []
@@ -425,6 +451,43 @@ def build_wing(coll, side, label):
         # Hinge axis always points to +X, so a positive rotation raises the trailing edge on both wings.
         axis = (hinge_points[1] - hinge_points[0]) * side
         finish(coll, f"{name}_{label}", bm, matrix=frame((hinge_points[0] + hinge_points[1]) / 2, axis))
+
+
+def build_secondary_wing_surfaces(coll, side, label):
+    f0, f1 = 0.28, 0.92
+    spoiler = bmesh.new()
+    slat = bmesh.new()
+    spoiler_sections, slat_sections, spoiler_hinges = [], [], []
+    for f in (f0, f1):
+        x = side * f * HALF
+        z = wing_z(f)
+        le, _, hinge, te, th, th_h = wing_profile(f)
+        spoiler_aft = te - HINGE_FROM_TE * 0.48
+        spoiler_sections.append([
+            spoiler.verts.new(v) for v in (
+                (x, hinge - 0.08, z + th_h + 0.018),
+                (x, spoiler_aft, z + th * 0.55),
+                (x, spoiler_aft, z + th * 0.25),
+                (x, hinge - 0.08, z + th_h - 0.018),
+            )
+        ])
+        slat_aft = le + min(0.9, (te - le) * 0.075)
+        slat_sections.append([
+            slat.verts.new(v) for v in (
+                (x, le - 0.035, z + th * 0.12),
+                (x, le + 0.25 * (slat_aft - le), z + th * 0.95),
+                (x, slat_aft, z + th * 0.72),
+                (x, slat_aft, z - th * 0.28),
+                (x, le - 0.035, z - th * 0.08),
+            )
+        ])
+        spoiler_hinges.append(Vector((x, hinge - 0.08, z + th_h)))
+    loft(spoiler, spoiler_sections)
+    loft(slat, slat_sections)
+    axis = (spoiler_hinges[1] - spoiler_hinges[0]) * side
+    finish(coll, f"spoiler_{label}", spoiler,
+           matrix=frame((spoiler_hinges[0] + spoiler_hinges[1]) / 2, axis))
+    finish(coll, f"slat_{label}", slat)
 
 
 def build_fin(coll, ground_z):
@@ -472,6 +535,41 @@ def build_htail(coll):
         finish(coll, f"htail_{label}", bm)
 
 
+def build_fuselage_doors(coll):
+    definitions = (
+        ("door_passenger_L_1", +1, 10.0, 0.95, 0.70, 1.85),
+        ("door_passenger_L_2", +1, 43.0, 0.95, 0.70, 1.85),
+        ("door_service_L", +1, 19.0, 0.62, 0.48, 1.75),
+        ("door_cargo_R_1", -1, 17.5, 1.25, 0.72, 1.70),
+        ("door_cargo_R_2", -1, 46.0, 1.25, 0.72, 1.70),
+    )
+    for name, side, x0, length, width, height in definitions:
+        center_angle = side * math.pi / 2
+        t = (x0 + length / 2) / L
+        half_angle = width / max(radius(t), 0.1)
+        x1 = x0 + length
+        hinge_angle = center_angle - half_angle
+        bm = bmesh.new()
+        grid = []
+        for i in range(9):
+            x = x0 + (x1 - x0) * i / 8
+            t = x / L
+            zc = center_z(t)
+            row = []
+            for j in range(7):
+                angle = center_angle - half_angle + 2 * half_angle * j / 6
+                row.append(bm.verts.new(tuple(fuselage_surface(
+                    x, angle, 0.035
+                ))))
+            grid.append(row)
+        for i in range(8):
+            for j in range(6):
+                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+        finish(coll, name, bm, origin=fuselage_surface(
+            x0, hinge_angle, 0.035
+        ))
+
+
 # --- Engines ----------------------------------------------------------------------
 
 def build_engines(coll):
@@ -487,6 +585,10 @@ def build_engines(coll):
         bm = bmesh.new()
         lathe(bm, NACELLE_PROFILE, front, slots=NACELLE_SEGMENT_SLOTS)
         nacelle = finish(coll, f"nacelle_{number}", bm, origin=front, recalc=False)
+
+        bm = bmesh.new()
+        lathe(bm, ((0.0, 0.93), (0.05, 1.0), (0.30, 0.90), (0.30, 0.84)), front, segments=48)
+        finish(coll, f"engine_intake_lip_{number}", bm, origin=front, parent=nacelle, recalc=False)
 
         # Pylon runs from behind the inlet to the trailing edge, top buried in the wing.
         pylon_from, pylon_to = 2.0, NACELLE_LEN - NACELLE_OVERHANG
@@ -513,9 +615,46 @@ def build_engines(coll):
         finish(coll, f"ENGINE_Turbine_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
 
         bm = bmesh.new()
+        lathe(bm, ((0.95, 0.0), (0.70, 0.12), (0.35, 0.32), (0.0, 0.0)),
+              fan_center, segments=32)
+        finish(coll, f"engine_spinner_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
         lathe(bm, EXHAUST_CONE, front, segments=24)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         finish(coll, f"exhaust_cone_{number}", bm, origin=front, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        lathe(bm, (
+            (7.0, 1.115), (8.25, 1.075), (8.42, 0.98),
+            (8.36, 0.93), (7.0, 0.98), (7.0, 1.115),
+        ), front, segments=40)
+        finish(coll, f"reverser_{number}", bm, origin=front + Vector((0, 7.0, 0)),
+               parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        cascade_center = front + Vector((0, 7.72, 0))
+        for index in range(24):
+            angle = 2 * math.pi * index / 24
+            centre = cascade_center + Vector((
+                math.cos(angle) * 1.015,
+                0.0,
+                math.sin(angle) * 1.015,
+            ))
+            verts = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+            bmesh.ops.scale(bm, verts=verts, vec=(0.07, 0.42, 0.16))
+            bmesh.ops.rotate(
+                bm, verts=verts, matrix=Matrix.Rotation(angle, 3, "Y")
+            )
+            bmesh.ops.translate(bm, verts=verts, vec=centre)
+        finish(coll, f"engine_reverser_cascade_{number}", bm,
+               origin=cascade_center, parent=nacelle, recalc=False)
+
+        bm = bmesh.new()
+        lathe(bm, ((8.65, 0.89), (9.65, 0.80), (10.18, 0.66)),
+              front, segments=48, slots=(2, 2))
+        finish(coll, f"engine_bypass_exit_{number}", bm,
+               origin=front, parent=nacelle, recalc=False)
     return lowest
 
 
@@ -532,17 +671,61 @@ def actuator(coll, name, p0, p1, parent):
     add_cylinder(bm, mid, p1, 0.035)
     finish(coll, f"{name}_rod", bm, origin=mid, parent=parent)
 
+    for index, point in enumerate((p0, p0.lerp(p1, 0.48), p1), start=1):
+        collar = bmesh.new()
+        direction = (p1 - p0).normalized()
+        add_cylinder(collar, point - direction * 0.035,
+                     point + direction * 0.035, 0.09, 16)
+        finish(coll, f"{name}_fitting_{index}", collar,
+               origin=point, parent=parent)
+
+
+def hose(coll, name, points, radius_value, parent):
+    bm = bmesh.new()
+    for start, end in zip(points, points[1:]):
+        add_cylinder(bm, start, end, radius_value, 10)
+    return finish(coll, name, bm, origin=points[0], parent=parent)
+
 
 def wheel(coll, name, center, r, width, parent):
     c = Vector(center)
     half = Vector((width / 2, 0, 0))
     bm = bmesh.new()
     add_cylinder(bm, c - half, c + half, r, segments=32)
+    for index in range(20):
+        angle = 2 * math.pi * index / 20
+        verts = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+        bmesh.ops.scale(
+            bm, verts=verts, vec=(width * 0.72, 0.075, 0.025)
+        )
+        bmesh.ops.rotate(
+            bm, verts=verts, matrix=Matrix.Rotation(angle, 3, "X")
+        )
+        bmesh.ops.translate(
+            bm, verts=verts,
+            vec=c + Vector((0, math.cos(angle) * (r + 0.01),
+                            math.sin(angle) * (r + 0.01))),
+        )
     tire = finish(coll, name, bm, origin=c, parent=parent)
     bm = bmesh.new()
     rim = Vector((width / 2 + 0.01, 0, 0))
     add_cylinder(bm, c - rim, c + rim, r * 0.55, segments=24)
+    add_cylinder(bm, c - Vector((width / 2 + 0.025, 0, 0)),
+                 c - Vector((width / 2, 0, 0)), r * 0.47, segments=24)
     finish(coll, f"{name}_hub", bm, origin=c, parent=tire)
+
+    bm = bmesh.new()
+    side = 1.0 if "_L_" in name else -1.0
+    add_box(bm, (c.x + side * width * 0.6, c.y + r * 0.32, c.z + r * 0.18),
+            (0.08, r * 0.34, r * 0.24))
+    add_cylinder(
+        bm,
+        (c.x + side * width * 0.55, c.y, c.z),
+        (c.x + side * width * 0.68, c.y, c.z),
+        r * 0.42,
+        20,
+    )
+    finish(coll, f"{name}_brake", bm, origin=c, parent=tire)
 
 
 def door(coll, name, hinge, x_range, y_range, z):
@@ -566,6 +749,16 @@ def build_nose_gear(coll, ground_z):
     strut = finish(coll, "gear_nose", bm, origin=pivot)
     # Anchor kept close to the pivot so the jack stays inside the fuselage when stowed.
     actuator(coll, "gear_nose_actuator", (0, y - 0.05, pivot.z - 0.8), (0, y - 0.5, pivot.z + 0.35), strut)
+    hose(coll, "gear_nose_hydraulic_hose_1", (
+        Vector((0.05, y + 0.05, pivot.z + 0.1)),
+        Vector((0.18, y - 0.15, pivot.z - 0.5)),
+        Vector((0.12, y - 0.08, joint_z - 0.25)),
+    ), 0.025, strut)
+    hose(coll, "gear_nose_hydraulic_hose_2", (
+        Vector((-0.05, y + 0.05, pivot.z + 0.1)),
+        Vector((-0.18, y - 0.18, pivot.z - 0.55)),
+        Vector((-0.12, y - 0.08, joint_z - 0.3)),
+    ), 0.025, strut)
 
     bm = bmesh.new()
     add_cylinder(bm, (0, y, joint_z), (0, y, axle_z), 0.11)
@@ -599,6 +792,16 @@ def build_main_gear(coll, ground_z, side, label):
     # Short jack anchored close to the pivot so it stays inside the fairing when the leg is folded.
     actuator(coll, f"gear_main_{label}_actuator", (x + side * 0.12, y, pivot.z - 0.9),
              (x + side * 0.12, y + 0.6, pivot.z + 0.3), strut)
+    hose(coll, f"gear_main_{label}_hydraulic_hose_1", (
+        Vector((x + side * 0.08, y, pivot.z + 0.05)),
+        Vector((x + side * 0.32, y + 0.15, pivot.z - 0.55)),
+        Vector((x + side * 0.18, y + 0.28, bogie_z + 0.3)),
+    ), 0.03, strut)
+    hose(coll, f"gear_main_{label}_hydraulic_hose_2", (
+        Vector((x - side * 0.08, y, pivot.z + 0.05)),
+        Vector((x - side * 0.28, y - 0.12, pivot.z - 0.6)),
+        Vector((x - side * 0.18, y + 0.2, bogie_z + 0.2)),
+    ), 0.03, strut)
 
     bm = bmesh.new()
     half = BOGIE_AXLE / 2
@@ -669,12 +872,41 @@ def build_light_nodes(coll, fin_top):
         "LIGHT_LANDING_L": (2.2, station_y(0.45), landing_z),
         "LIGHT_LANDING_R": (-2.2, station_y(0.45), landing_z),
         "LIGHT_TAXI": (0, station_y(NOSE_GEAR_T) - 0.2, -radius(NOSE_GEAR_T) - 0.6),
+        "LIGHT_RUNWAY_TURNOFF_L": (1.8, station_y(NOSE_GEAR_T) - 0.4, -radius(NOSE_GEAR_T) - 0.25),
+        "LIGHT_RUNWAY_TURNOFF_R": (-1.8, station_y(NOSE_GEAR_T) - 0.4, -radius(NOSE_GEAR_T) - 0.25),
+        "LIGHT_LOGO_L": (0.45, station_y(0.94), center_z(0.94) + radius(0.94) * 0.15),
+        "LIGHT_LOGO_R": (-0.45, station_y(0.94), center_z(0.94) + radius(0.94) * 0.15),
     }
     for name, loc in nodes.items():
         empty = bpy.data.objects.new(name, None)
         empty.empty_display_size = 0.3
         empty.location = loc
         coll.objects.link(empty)
+
+
+def build_effect_nodes(coll):
+    for number, (side, f) in enumerate((
+        (+1, NACELLE_SPAN[0]), (+1, NACELLE_SPAN[1]),
+        (-1, NACELLE_SPAN[1]), (-1, NACELLE_SPAN[0]),
+    ), start=1):
+        _, trailing_edge, thickness = wing_section(f)
+        x = side * f * HALF
+        y = trailing_edge + NACELLE_OVERHANG
+        z = wing_z(f) - thickness - NACELLE_R * 0.9
+        for prefix in ("FX_ENGINE_HEAT", "FX_CONTRAIL"):
+            node = bpy.data.objects.new(f"{prefix}_{number}", None)
+            node.empty_display_size = 0.35
+            node.location = (x, y, z)
+            coll.objects.link(node)
+    for name, location in (
+        ("FX_TIRE_SMOKE_NOSE", (0, station_y(NOSE_GEAR_T), -R - GROUND_CLEARANCE)),
+        ("FX_TIRE_SMOKE_L", (MAIN_GEAR_X, station_y(MAIN_GEAR_T), -R - GROUND_CLEARANCE)),
+        ("FX_TIRE_SMOKE_R", (-MAIN_GEAR_X, station_y(MAIN_GEAR_T), -R - GROUND_CLEARANCE)),
+    ):
+        node = bpy.data.objects.new(name, None)
+        node.empty_display_size = 0.25
+        node.location = location
+        coll.objects.link(node)
 
 
 def report(coll):
@@ -699,8 +931,11 @@ def main():
     build_fuselage(coll)
     build_windshield(coll)
     build_nose_details(coll)
+    build_external_details(coll)
+    build_fuselage_doors(coll)
     for side, label in ((+1, "L"), (-1, "R")):
         build_wing(coll, side, label)
+        build_secondary_wing_surfaces(coll, side, label)
     lowest = build_engines(coll)
     ground_z = min(lowest, -R) - GROUND_CLEARANCE
     fin_top = build_fin(coll, ground_z)
@@ -710,6 +945,7 @@ def main():
     for side, label in ((+1, "L"), (-1, "R")):
         build_main_gear(coll, ground_z, side, label)
     build_light_nodes(coll, fin_top)
+    build_effect_nodes(coll)
     report(coll)
 
     if bpy.data.filepath:

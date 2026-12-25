@@ -8,8 +8,10 @@ available and clearly labelled engineering estimates where it is not.
 ## Current milestone
 
 - MSFS package definition and source layout (SimObject asset group)
-- Scripted Blender pipeline producing an animated exterior and starter cockpit
+- Scripted Blender pipeline focused on completing the animated exterior first
 - Exported glTF models with Asobo model behaviors, three liveries, and lights
+- Parked cockpit/taxi-vision prototype kept outside the active production
+  sequence until the exterior gate passes
 - Contact points, engine positions and eye point measured from the model
 - Public, estimated, and creative values kept in a machine-readable profile
 - A validator for package structure and data-provenance rules
@@ -33,7 +35,7 @@ Supersonic data.
 
 ## Blender pipeline
 
-Scripts in `Tools/blender/` rebuild everything from code, in this order:
+Scripts in `Tools/blender/` currently rebuild the exterior from code in this order:
 
 1. `build_airframe.py` - exterior geometry: fuselage, wings with separate flaps
    and elevons, fin and rudder, detailed engines (inlet, fan, exhaust, pylon),
@@ -42,15 +44,18 @@ Scripts in `Tools/blender/` rebuild everything from code, in this order:
    flaps, elevons, rudder, engine fans)
 3. `build_textures.py` - UVs, MSFS 2024 PBR materials, rivet/panel normal maps
    and the `concept`, `house_white` and `midnight` liveries
-4. `build_cockpit.py` - starter flight deck: shell, displays, sidesticks,
-   pedestal with animated thrust levers, seats, eye point
-5. `export_package.py` - exports both models with the MSFS multi-exporter, adds
+4. `export_package.py` - exports the models with the MSFS multi-exporter, adds
    model behaviors, writes `model.cfg` and the livery texture folders
+5. `build_exterior_lods.py` - exports original decimated LOD1-LOD3 geometry and
+   writes the four-level exterior model index
+
+`build_cockpit.py` is a parked interface prototype. It runs only after the
+exterior readiness audit and simulator review explicitly pass.
 
 Run them inside the open Blender session (they save the file when done):
 
 ```python
-for s in ("build_airframe", "build_animations", "build_textures", "build_cockpit", "export_package"):
+for s in ("build_airframe", "build_animations", "build_textures", "export_package", "build_exterior_lods"):
     bpy.ops.script.python_file_run(filepath=rf"G:\MSFS-BoomOV\Tools\blender\{s}.py")
 ```
 

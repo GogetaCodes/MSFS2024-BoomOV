@@ -51,12 +51,39 @@ EXTERIOR_BEHAVIORS = """
   </Component>
   <Component ID="Engines">
 {engines}
+{reversers}
+  </Component>
+  <Component ID="Doors">
+{doors}
+  </Component>
+  <Component ID="SecondarySurfaces">
+    <UseTemplate Name="ASOBO_GT_Anim_Code">
+      <ANIM_NAME>HANDLING_Spoilers</ANIM_NAME>
+      <ANIM_CODE>(A:SPOILERS HANDLE POSITION, percent)</ANIM_CODE>
+    </UseTemplate>
+{slats}
   </Component>
 </Behaviors>
 """
 ENGINE_BEHAVIOR = """    <Component ID="ENGINE_Turbine_{n}" Node="ENGINE_Turbine_{n}">
       <UseTemplate Name="ASOBO_ENGINE_Turbine_Rotation_Template"><ID>{n}</ID><ANIM_NAME>ENGINE_Turbine_{n}</ANIM_NAME></UseTemplate>
     </Component>"""
+REVERSER_BEHAVIOR = """    <Component ID="ENGINE_Reverser_{n}" Node="reverser_{n}">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>ENGINE_Reverser_{n}</ANIM_NAME>
+        <ANIM_CODE>(A:TURB ENG REVERSE NOZZLE PERCENT:{n}, percent)</ANIM_CODE>
+      </UseTemplate>
+    </Component>"""
+DOOR_BEHAVIOR = """    <Component ID="{animation}" Node="{node}">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>{animation}</ANIM_NAME>
+        <ANIM_CODE>(L:OVT_{lvar}, number) 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>"""
+SLAT_BEHAVIOR = """    <UseTemplate Name="ASOBO_GT_Anim_Code">
+      <ANIM_NAME>HANDLING_Slat_{side}</ANIM_NAME>
+      <ANIM_CODE>(A:TRAILING EDGE FLAPS {side} PERCENT, percent)</ANIM_CODE>
+    </UseTemplate>"""
 
 INTERIOR_BEHAVIORS = """
 <Behaviors>
@@ -72,7 +99,7 @@ LEVER_BEHAVIOR = """    <UseTemplate Name="ASOBO_GT_Anim_Code">
     </UseTemplate>"""
 
 
-def configure_exporter(scene):
+def configure_exporter(scene, enabled_groups=(EXTERIOR, INTERIOR), exterior_file_name=EXTERIOR):
     from io_scene_gltf2_msfs_2024.io.exp import export_settings, lod_groups
 
     scene.msfs_export_mode = "COLLECTIONS"
@@ -86,7 +113,7 @@ def configure_exporter(scene):
 
     exported = []
     for group in lod_groups.get_scene_lod_groups(scene):
-        enabled = group.name in (EXTERIOR, INTERIOR)
+        enabled = group.name in enabled_groups
         group.enabled = enabled
         if not enabled:
             continue
@@ -96,9 +123,9 @@ def configure_exporter(scene):
         group.settings_preset = preset.name
         for lod in group.lods:
             lod.enabled = True
-            lod.file_name = group.name
+            lod.file_name = exterior_file_name if group.name == EXTERIOR else group.name
         exported.append(group.name)
-    missing = {EXTERIOR, INTERIOR} - set(exported)
+    missing = set(enabled_groups) - set(exported)
     if missing:
         raise SystemExit(f"Collections not found for export: {sorted(missing)}")
 
@@ -106,8 +133,9 @@ def configure_exporter(scene):
 def inject_behaviors(xml_path, behaviors_xml):
     tree = ET.parse(xml_path)
     root = tree.getroot()
-    if root.find("Behaviors") is not None:
-        return False
+    existing = root.find("Behaviors")
+    if existing is not None:
+        root.remove(existing)
     root.append(ET.fromstring(behaviors_xml))
     ET.indent(tree, space="  ")
     tree.write(xml_path, encoding="utf-8", xml_declaration=True)
@@ -145,9 +173,22 @@ def main():
             raise SystemExit(f"Export failed ({result}): {name}.gltf was not written")
 
     engines = "\n".join(ENGINE_BEHAVIOR.format(n=n) for n in range(1, 5))
+    reversers = "\n".join(REVERSER_BEHAVIOR.format(n=n) for n in range(1, 5))
+    doors = "\n".join(DOOR_BEHAVIOR.format(
+        animation=f"DOOR_{name}", node=name, lvar=name.upper()
+    ) for name in (
+        "door_passenger_L_1", "door_passenger_L_2", "door_service_L",
+        "door_cargo_R_1", "door_cargo_R_2",
+    ))
+    slats = "\n".join(SLAT_BEHAVIOR.format(side=side) for side in ("LEFT", "RIGHT"))
     levers = "\n".join(LEVER_BEHAVIOR.format(n=n) for n in range(1, 5))
     injected = [
-        inject_behaviors(MODEL_DIR / f"{EXTERIOR}.xml", EXTERIOR_BEHAVIORS.format(engines=engines)),
+        inject_behaviors(
+            MODEL_DIR / f"{EXTERIOR}.xml",
+            EXTERIOR_BEHAVIORS.format(
+                engines=engines, reversers=reversers, doors=doors, slats=slats
+            ),
+        ),
         inject_behaviors(MODEL_DIR / f"{INTERIOR}.xml", INTERIOR_BEHAVIORS.format(levers=levers)),
     ]
     (MODEL_DIR / "model.cfg").write_text(

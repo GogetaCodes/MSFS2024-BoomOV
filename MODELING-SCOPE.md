@@ -34,11 +34,14 @@ data is available.
 - Clean, quad-oriented master mesh with believable panel flow
 - Accurately proportioned nose, canopy, wing, gull area, and tail
 - Four independently detailed nacelles, fans, exhausts, and reverser areas
+- 4K exterior albedo/PBR coverage, engine inlet/interior detail, reversible
+  bypass cascades, stators, spinners, exhaust petals, and attachment effects
 - Fuselage panel lines, service panels, inspection panels, antennas, and probes
 - Separate doors, cargo doors, gear doors, spoilers, slats/flaps if visible,
   ailerons, elevators, and rudder
 - Tricycle landing gear with compression, steering, bogie articulation, and
-  wheel detail
+  wheel detail, including original hydraulic cylinders, hoses, fittings,
+  brake packs, hubs, sidewalls, tread, and tire compression geometry
 - Exterior and interior-visible passenger windows
 - Navigation, beacon, strobe, landing, taxi, runway-turnoff, and logo lights
 - Contrails, heat/shimmer, engine, rain, icing, and tire effects where supported
@@ -55,6 +58,9 @@ data is available.
 - Interactive displays and controls with mouse and controller support
 - Native MSFS instrument framework with WASM-backed custom systems where needed
 - Functional exterior-view and cabin cameras
+- Original forward taxi-vision camera and cockpit display feed to preserve
+  runway and taxi visibility without a droop nose; framing and availability
+  rules require simulator tuning
 - At least one complete 65-80 passenger cabin configuration
 - Cabin lighting, seatbelt/no-smoking indications, doors, and emergency exits
 - Accessibility-conscious readable text, contrast, and non-color-only states
@@ -97,6 +103,17 @@ The first complete release should target:
    agreed test hardware.
 7. **Release gate:** package validation, licensing review, liveries, manual,
    known limitations, and community testing completed.
+
+The 4K exterior is benchmarked against FBW A380-class visual density and
+integration depth; that benchmark is not a quality claim and not permission
+to reuse any FlyByWire asset. Geometry, textures, mechanisms, effects, and
+systems must be original or independently licensed.
+
+The exterior gate is a hard production dependency: do not begin production
+cockpit, cabin, or avionics modeling until the exterior readiness audit passes
+and the exterior has been visually reviewed in Blender and MSFS 2024. Prototype
+interior assets may exist for interface planning, but they are not production
+work and must not change the exterior-first milestone order.
 
 ## First sim test checklist
 

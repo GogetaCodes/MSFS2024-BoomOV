@@ -53,6 +53,22 @@ def spin(obj, track, axis, sign=1):
     keys(obj, track, axis, [(f, sign * f) for f in range(0, 361, 45)])
 
 
+def slide(obj, track, distance, axis):
+    base = tuple(obj.location)
+    action = bpy.data.actions.new(f"{track}__{obj.name}")
+    for frame, factor in ((0, 0.0), (100, 1.0)):
+        for index, value in enumerate(base):
+            end = base[index] + axis[index] * distance
+            curve = action.fcurves.find("location", index=index) or action.fcurves.new(
+                "location", index=index, action_group="Object Transforms")
+            curve.keyframe_points.insert(
+                frame, value if factor == 0 else end, options={"FAST"}
+            ).interpolation = "LINEAR"
+    data = obj.animation_data or obj.animation_data_create()
+    nla = data.nla_tracks.new()
+    nla.name = track
+    nla.strips.new(track, 0, action)
+
 def reset(objects):
     for obj in objects:
         if obj.animation_data:
@@ -89,6 +105,19 @@ def main():
         keys(o[f"elevon_out_{side}"], f"HANDLING_Aileron_{side}", x,
              [(0, -ELEVON_TRAVEL), (50, 0), (100, ELEVON_TRAVEL)])
     keys(o["rudder"], "HANDLING_Rudder", x, [(0, -RUDDER_TRAVEL), (50, 0), (100, RUDDER_TRAVEL)])
+    for side in ("L", "R"):
+        keys(o[f"spoiler_{side}"], "HANDLING_Spoilers", x,
+             [(0, 0), (100, 45)])
+        slide(o[f"slat_{side}"], f"HANDLING_Slat_{side}", -0.45, y)
+
+    for name in (
+        "door_passenger_L_1", "door_passenger_L_2", "door_service_L",
+    ):
+        keys(o[name], f"DOOR_{name}", z, [(0, 0), (100, -90)])
+    for name in ("door_cargo_R_1", "door_cargo_R_2"):
+        keys(o[name], f"DOOR_{name}", z, [(0, 0), (100, 90)])
+    for number in range(1, 5):
+        slide(o[f"reverser_{number}"], f"ENGINE_Reverser_{number}", 0.75, y)
 
     # Nose gear folds aft (+X); mains fold forward (-X) from the wing-root pivot.
     keys(o["gear_nose"], "GEAR_Center", x, gear_cycle(GEAR_RETRACT))
