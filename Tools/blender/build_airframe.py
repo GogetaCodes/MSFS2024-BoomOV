@@ -35,20 +35,31 @@ H = targets["height_ft"]["value"] * FT
 HALF = SPAN / 2
 
 # --- Estimated shape parameters (stations are fractions of L from the nose) ---
-R = 10 * FT / 2  # matches fuselage_diameter in flight_model.cfg
-NOSE_FRACTION = 0.28
-TAIL_FRACTION = 0.20
+R = 10 * FT / 2  # maximum half-width; flight_model.cfg retains the public-envelope estimate
+NOSE_FRACTION = 0.24
+TAIL_FRACTION = 0.28
+FUSELAGE_RADIUS = (
+    (0.00, 0.00), (0.015, 0.10), (0.04, 0.30), (0.09, 0.58),
+    (0.16, 0.82), (0.24, 1.00), (0.55, 1.00), (0.72, 0.96),
+    (0.82, 0.84), (0.90, 0.62), (0.96, 0.34), (1.00, 0.10),
+)
 WING_Z = -0.5 * R
-WING_LE = [(0.0, 0.40), (0.45, 0.62), (1.0, 0.78)]  # (fraction of semispan, station)
-WING_TE = [(0.0, 0.88), (1.0, 0.86)]
-WING_THICKNESS = 0.03  # thickness/chord
-HINGE_FROM_TE = 1.6  # metres
+WING_LE = [
+    (0.0, 0.55), (0.10, 0.55), (0.18, 0.52), (0.28, 0.49),
+    (0.45, 0.59), (0.72, 0.70), (1.0, 0.77),
+]
+WING_TE = [
+    (0.0, 0.91), (0.16, 0.91), (0.30, 0.90), (0.52, 0.88), (0.76, 0.86),
+    (1.0, 0.83),
+]
+WING_THICKNESS = 0.055  # maximum half-thickness/chord, with a smooth airfoil section
+HINGE_FROM_TE = 1.35  # metres
 # Gull wing from the renders: the inboard panel drops away from the fuselage to the inner
 # nacelle, then the outboard panel continues with a slight anhedral.
-GULL_F, GULL_DROP, TIP_DROP = 0.26, 0.45, 0.70  # kink (fraction of semispan), drop at kink and tip (m)
+GULL_F, GULL_DROP, TIP_DROP = 0.24, 0.62, 0.82  # kink (fraction of semispan), drop at kink and tip (m)
 # Trailing-edge surfaces per side, as fractions of semispan. Gaps sit over the nacelles.
 SURFACES = (("flap", 0.0, 0.25), ("elevon_in", 0.27, 0.43), ("elevon_out", 0.45, 1.0))
-WING_STATIONS = (0.0, 0.2, 0.25, 0.26, 0.27, 0.43, 0.45, 0.7, 1.0)
+WING_STATIONS = tuple(i / 20 for i in range(21))
 
 FIN_ROOT = (0.76, 0.99, 0.175)  # LE station, TE station, half thickness
 FIN_TIP = (0.94, 1.0, 0.06)
@@ -60,23 +71,24 @@ HTAIL_SEMISPAN = 5.0  # metres from the centreline
 HTAIL_STATION_Z = 0.93  # station whose fuselage centreline sets the stabilizer height
 
 # Engines sit in closely spaced pairs under each wing, nacelles reaching well past the trailing edge.
-NACELLE_SPAN = (0.44, 0.26)  # outboard, inboard as fraction of semispan
-NACELLE_LEN, NACELLE_R = 10.5, 1.15
-NACELLE_OVERHANG = 2.5  # metres the nacelle extends aft of the trailing edge
+NACELLE_SPAN = (0.46, 0.29)  # outboard, inboard as fraction of semispan
+NACELLE_LEN, NACELLE_R = 8.4, 0.96
+NACELLE_OVERHANG = 1.35  # metres the nacelle extends aft of the trailing edge
 # Lathe profile (axial distance from inlet, radius) and the material slot of each segment:
 # 0 = outer paint, 1 = internal duct, 2 = bare metal.
 NACELLE_PROFILE = (
-    (1.40, 0.92), (0.30, 0.90), (0.00, 0.93), (0.05, 1.00), (0.60, 1.10),
-    (4.00, 1.15), (8.50, 1.10), (10.50, 0.92), (10.50, 0.86), (9.60, 0.80),
+    (1.05, 0.79), (0.25, 0.78), (0.00, 0.81), (0.08, 0.87),
+    (0.55, 0.94), (2.10, 0.98), (5.60, 0.96), (7.80, 0.88),
+    (8.40, 0.76), (8.40, 0.69), (7.60, 0.65),
 )
-NACELLE_SEGMENT_SLOTS = (1, 1, 2, 2, 0, 0, 0, 2, 1)
-EXHAUST_CONE = ((9.3, 0.55), (10.0, 0.45), (11.0, 0.0))
-FAN_STATION, FAN_BLADES = 1.42, 18
+NACELLE_SEGMENT_SLOTS = (1, 1, 2, 2, 0, 0, 0, 0, 2, 1)
+EXHAUST_CONE = ((7.20, 0.50), (7.80, 0.43), (8.60, 0.0))
+FAN_STATION, FAN_BLADES = 1.12, 22
 
 # Wraparound visor windshield traced from Boom's renders: a dark band over the top of the
 # nose that is widest above the flight deck and tapers to points fore and aft.
-VISOR_FROM, VISOR_TO = 5.0, 11.5  # metres from the nose tip
-VISOR_MAX_ANGLE = 1.2  # radians down each side from the crown at its widest
+VISOR_FROM, VISOR_TO = 6.3, 11.8  # metres from the nose tip
+VISOR_MAX_ANGLE = 1.05  # radians down each side from the crown at its widest
 
 GROUND_CLEARANCE = 1.2
 WHEEL_R, WHEEL_W = 0.60, 0.40
@@ -87,7 +99,7 @@ NOSE_GEAR_T = 0.17
 MAIN_GEAR_T, MAIN_GEAR_X = 0.60, 2.4
 BOGIE_AXLE, BOGIE_TRACK, BOGIE_DROP = 1.3, 0.76, 0.2
 # Flat-bottomed wing-body fairing enclosing the stowed bogies: superellipse cross-section.
-FAIRING_Z, FAIRING_HALF_WIDTH, FAIRING_HALF_HEIGHT, FAIRING_HALF_LENGTH = -1.3, 4.0, 1.1, 3.8
+FAIRING_Z, FAIRING_HALF_WIDTH, FAIRING_HALF_HEIGHT, FAIRING_HALF_LENGTH = -1.3, 4.0, 1.52, 4.0
 FAIRING_EXPONENT = 6  # superellipse exponent: higher = squarer section
 FAIRING_FWD_SHIFT = 2.9  # fairing centre sits this far ahead of the gear pivot
 
@@ -99,19 +111,23 @@ def station_y(t):
 
 
 def radius(t):
-    if t < NOSE_FRACTION:
-        u = t / NOSE_FRACTION
-        return R * (1 - (1 - u) ** 2)
-    if t > 1 - TAIL_FRACTION:
-        u = (t - (1 - TAIL_FRACTION)) / TAIL_FRACTION
-        return R * (1 - 0.65 * u ** 1.5)
-    return R
+    return R * interp(FUSELAGE_RADIUS, max(0.0, min(1.0, t)))
+
+
+def section_shape(t):
+    """Width/height and bottom flattening follow the refined Overture render."""
+    width_scale = 1.0 - 0.10 * max(0.0, (t - 0.72) / 0.28)
+    height_scale = 1.0 + 0.04 * math.sin(math.pi * min(1.0, max(0.0, t)))
+    if t < 0.24:
+        height_scale *= 0.72 + 0.28 * math.sin(math.pi * t / (2 * 0.24))
+    return width_scale, height_scale
 
 
 def center_z(t):
-    if t > 1 - TAIL_FRACTION:
-        return 0.6 * R * (t - (1 - TAIL_FRACTION)) / TAIL_FRACTION
-    return 0.0
+    if t <= 1 - TAIL_FRACTION:
+        return 0.0
+    u = (t - (1 - TAIL_FRACTION)) / TAIL_FRACTION
+    return 0.48 * R * u ** 1.35
 
 
 def interp(table, f):
@@ -248,15 +264,20 @@ def reset_collection():
 
 # --- Fuselage, wing, fin ----------------------------------------------------------
 
-def build_fuselage(coll, segments=64, rings=96):
+def build_fuselage(coll, segments=96, rings=160):
     bm = bmesh.new()
     tip = bm.verts.new((0, station_y(0), center_z(0)))
     prev = None
-    for i in range(1, rings + 1):
+    for i in range(1, rings):
         t = i / rings
         r, zc, y = radius(t), center_z(t), station_y(t)
+        width_scale, height_scale = section_shape(t)
         ring = [
-            bm.verts.new((r * math.cos(a), y, zc + r * math.sin(a)))
+            bm.verts.new((
+                r * width_scale * math.cos(a),
+                y,
+                zc + r * height_scale * math.sin(a),
+            ))
             for a in (2 * math.pi * k / segments for k in range(segments))
         ]
         for k in range(segments):
@@ -271,7 +292,9 @@ def build_fuselage(coll, segments=64, rings=96):
                         continue
                 bm.faces.new((prev[k], ring[k], ring[n], prev[n]))
         prev = ring
-    bm.faces.new(list(reversed(prev)))
+    tail = bm.verts.new((0, station_y(1), center_z(1)))
+    for k in range(segments):
+        bm.faces.new((prev[k], tail, prev[(k + 1) % segments]))
     return finish(coll, "fuselage", bm)
 
 
@@ -284,7 +307,12 @@ def fuselage_surface(x_from_nose, angle, offset=0.0):
     t = x_from_nose / L
     r = radius(t) + offset
     zc = center_z(t)
-    return Vector((r * math.sin(angle), station_y(t), zc + r * math.cos(angle)))
+    width_scale, height_scale = section_shape(t)
+    return Vector((
+        r * width_scale * math.sin(angle),
+        station_y(t),
+        zc + r * height_scale * math.cos(angle),
+    ))
 
 
 def build_surface_panel(coll, name, x0, x1, a0, a1, nx=8, na=8, offset=0.025):
@@ -426,12 +454,19 @@ def build_wing(coll, side, label):
     for f in WING_STATIONS:
         x = side * f * HALF
         z = wing_z(f)
-        le, mid, hinge, _, th, th_h = wing_profile(f)
-        sections.append([
-            bm.verts.new(v)
-            for v in ((x, le, z), (x, mid, z + th), (x, hinge, z + th_h),
-                      (x, hinge, z - th_h), (x, mid, z - th))
-        ])
+        le, te, half_thickness = wing_section(f)
+        chord = te - le
+        section = []
+        samples = (0.0, 0.04, 0.12, 0.28, 0.50, 0.72, 0.90, 1.0)
+        for u in samples:
+            thickness = half_thickness * math.sin(math.pi * u) ** 0.55
+            camber = 0.018 * chord * math.sin(math.pi * u)
+            section.append(bm.verts.new((x, le + chord * u, z + camber + thickness)))
+        for u in reversed(samples[1:-1]):
+            thickness = half_thickness * math.sin(math.pi * u) ** 0.55
+            camber = 0.018 * chord * math.sin(math.pi * u)
+            section.append(bm.verts.new((x, le + chord * u, z + camber - thickness)))
+        sections.append(section)
     loft(bm, sections)
     finish(coll, f"wing_{label}", bm)
 
@@ -583,19 +618,30 @@ def build_engines(coll):
         lowest = min(lowest, front.z - NACELLE_R)
 
         bm = bmesh.new()
-        lathe(bm, NACELLE_PROFILE, front, slots=NACELLE_SEGMENT_SLOTS)
+        lathe(bm, NACELLE_PROFILE, front, segments=64, slots=NACELLE_SEGMENT_SLOTS)
         nacelle = finish(coll, f"nacelle_{number}", bm, origin=front, recalc=False)
 
         bm = bmesh.new()
-        lathe(bm, ((0.0, 0.93), (0.05, 1.0), (0.30, 0.90), (0.30, 0.84)), front, segments=48)
+        lathe(bm, ((0.0, 0.81), (0.05, 0.86), (0.28, 0.78), (0.30, 0.72)), front, segments=48)
         finish(coll, f"engine_intake_lip_{number}", bm, origin=front, parent=nacelle, recalc=False)
 
         # Pylon runs from behind the inlet to the trailing edge, top buried in the wing.
         pylon_from, pylon_to = 2.0, NACELLE_LEN - NACELLE_OVERHANG
-        bm = bmesh.new()
-        add_box(bm, (front.x, front.y + (pylon_from + pylon_to) / 2, (front.z + NACELLE_R + wz) / 2),
-                (0.3, pylon_to - pylon_from, wz - front.z - NACELLE_R + 0.15))
-        finish(coll, f"pylon_{number}", bm, origin=front)
+        pylon = bmesh.new()
+        pylon_sections = []
+        for y in (front.y + pylon_from, front.y + pylon_to):
+            blend = (y - (front.y + pylon_from)) / (pylon_to - pylon_from)
+            lower = front.z + NACELLE_R * 0.82
+            upper = wz + 0.18
+            half_width = 0.12 + 0.10 * blend
+            pylon_sections.append([
+                pylon.verts.new((front.x - half_width, y, lower)),
+                pylon.verts.new((front.x - half_width * 0.55, y, upper)),
+                pylon.verts.new((front.x + half_width * 0.55, y, upper)),
+                pylon.verts.new((front.x + half_width, y, lower)),
+            ])
+        loft(pylon, pylon_sections)
+        finish(coll, f"pylon_{number}", pylon, origin=front)
 
         fan_center = front + Vector((0, FAN_STATION, 0))
         bm = bmesh.new()
@@ -620,26 +666,29 @@ def build_engines(coll):
         finish(coll, f"engine_spinner_{number}", bm, origin=fan_center, parent=nacelle, recalc=False)
 
         bm = bmesh.new()
-        lathe(bm, EXHAUST_CONE, front, segments=24)
+        lathe(bm, EXHAUST_CONE, front, segments=48)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         finish(coll, f"exhaust_cone_{number}", bm, origin=front, parent=nacelle, recalc=False)
 
         bm = bmesh.new()
+        reverser_start = NACELLE_LEN * 0.70
+        reverser_end = NACELLE_LEN * 0.90
         lathe(bm, (
-            (7.0, 1.115), (8.25, 1.075), (8.42, 0.98),
-            (8.36, 0.93), (7.0, 0.98), (7.0, 1.115),
-        ), front, segments=40)
-        finish(coll, f"reverser_{number}", bm, origin=front + Vector((0, 7.0, 0)),
+            (reverser_start, 0.97), (reverser_end - 0.12, 0.93),
+            (reverser_end, 0.84), (reverser_end - 0.05, 0.79),
+            (reverser_start, 0.84), (reverser_start, 0.97),
+        ), front, segments=64)
+        finish(coll, f"reverser_{number}", bm, origin=front + Vector((0, reverser_start, 0)),
                parent=nacelle, recalc=False)
 
         bm = bmesh.new()
-        cascade_center = front + Vector((0, 7.72, 0))
-        for index in range(24):
-            angle = 2 * math.pi * index / 24
+        cascade_center = front + Vector((0, (reverser_start + reverser_end) * 0.5, 0))
+        for index in range(32):
+            angle = 2 * math.pi * index / 32
             centre = cascade_center + Vector((
-                math.cos(angle) * 1.015,
+                math.cos(angle) * 0.865,
                 0.0,
-                math.sin(angle) * 1.015,
+                math.sin(angle) * 0.865,
             ))
             verts = bmesh.ops.create_cube(bm, size=1.0)["verts"]
             bmesh.ops.scale(bm, verts=verts, vec=(0.07, 0.42, 0.16))
@@ -651,8 +700,8 @@ def build_engines(coll):
                origin=cascade_center, parent=nacelle, recalc=False)
 
         bm = bmesh.new()
-        lathe(bm, ((8.65, 0.89), (9.65, 0.80), (10.18, 0.66)),
-              front, segments=48, slots=(2, 2))
+        lathe(bm, ((7.55, 0.79), (8.00, 0.72), (8.35, 0.62)),
+              front, segments=64, slots=(2, 2))
         finish(coll, f"engine_bypass_exit_{number}", bm,
                origin=front, parent=nacelle, recalc=False)
     return lowest
@@ -689,25 +738,34 @@ def hose(coll, name, points, radius_value, parent):
 
 def wheel(coll, name, center, r, width, parent):
     c = Vector(center)
-    half = Vector((width / 2, 0, 0))
     bm = bmesh.new()
-    add_cylinder(bm, c - half, c + half, r, segments=32)
-    for index in range(20):
-        angle = 2 * math.pi * index / 20
-        verts = bmesh.ops.create_cube(bm, size=1.0)["verts"]
-        bmesh.ops.scale(
-            bm, verts=verts, vec=(width * 0.72, 0.075, 0.025)
-        )
-        bmesh.ops.rotate(
-            bm, verts=verts, matrix=Matrix.Rotation(angle, 3, "X")
-        )
-        bmesh.ops.translate(
-            bm, verts=verts,
-            vec=c + Vector((0, math.cos(angle) * (r + 0.01),
-                            math.sin(angle) * (r + 0.01))),
-        )
+    around_segments, section_segments = 72, 20
+    major, minor = r * 0.72, r * 0.28
+    rings = []
+    for index in range(around_segments):
+        theta = 2 * math.pi * index / around_segments
+        ring = []
+        for section in range(section_segments):
+            phi = 2 * math.pi * section / section_segments
+            radial = major + minor * math.sin(phi)
+            ring.append(bm.verts.new((
+                c.x + width * 0.54 * math.cos(phi),
+                c.y + radial * math.cos(theta),
+                c.z + radial * math.sin(theta),
+            )))
+        rings.append(ring)
+    for current, following in zip(rings, rings[1:] + rings[:1]):
+        for section in range(section_segments):
+            next_section = (section + 1) % section_segments
+            bm.faces.new((
+                current[section],
+                following[section],
+                following[next_section],
+                current[next_section],
+            ))
     tire = finish(coll, name, bm, origin=c, parent=parent)
     bm = bmesh.new()
+    half = Vector((width / 2, 0, 0))
     rim = Vector((width / 2 + 0.01, 0, 0))
     add_cylinder(bm, c - rim, c + rim, r * 0.55, segments=24)
     add_cylinder(bm, c - Vector((width / 2 + 0.025, 0, 0)),

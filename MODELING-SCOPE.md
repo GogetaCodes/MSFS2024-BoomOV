@@ -109,6 +109,13 @@ integration depth; that benchmark is not a quality claim and not permission
 to reuse any FlyByWire asset. Geometry, textures, mechanisms, effects, and
 systems must be original or independently licensed.
 
+Technical audits, texture resolution, object counts, animation counts, valid
+glTF export, and LOD presence do not establish visual quality. The exterior
+gate additionally requires recorded Blender renders from front three-quarter,
+side, and top views, comparison with approved Boom media, and a simulator
+review demonstrating that the aircraft does not read as a generic supersonic
+blockout, Concorde derivative, or simple procedural loft.
+
 The exterior gate is a hard production dependency: do not begin production
 cockpit, cabin, or avionics modeling until the exterior readiness audit passes
 and the exterior has been visually reviewed in Blender and MSFS 2024. Prototype

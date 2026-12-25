@@ -122,13 +122,8 @@ def grid(width, height):
 
 
 def radius_np(t):
-    r = np.full_like(t, af.R)
-    nose = t < af.NOSE_FRACTION
-    r[nose] = af.R * (1 - (1 - t[nose] / af.NOSE_FRACTION) ** 2)
-    tail = t > 1 - af.TAIL_FRACTION
-    u = (t[tail] - (1 - af.TAIL_FRACTION)) / af.TAIL_FRACTION
-    r[tail] = af.R * (1 - 0.65 * u ** 1.5)
-    return r
+    stations, factors = zip(*af.FUSELAGE_RADIUS)
+    return af.R * np.interp(t, stations, factors)
 
 
 def interp_np(table, f):

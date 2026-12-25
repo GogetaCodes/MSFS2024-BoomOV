@@ -1,9 +1,17 @@
 import bpy
+import importlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_airframe as airframe
+
+airframe = importlib.reload(airframe)
 
 
 COLLECTION = "Overture_Exterior"
 TOLERANCE = 0.05
-FAIRING_BOTTOM = -2.4
+FAIRING_BOTTOM = airframe.FAIRING_Z - airframe.FAIRING_HALF_HEIGHT
 
 
 def vertices(objects):
@@ -61,4 +69,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        raise SystemExit(1)
